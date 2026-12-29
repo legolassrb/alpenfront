@@ -6,7 +6,7 @@
 
 **Status:** ready-for-human
 
-- [x] Characters are about 40 pixels tall, with 6 running frames and shooting, jumping and death animations
+- [x] Characters are about 40 units tall, drawn at 4 pixels per unit, with 20 running frames and shooting, jumping and death animations
 - [x] The path has irregular mountains, falling snow, cabins with smoke, fences and rocks
 - [x] Scanlines are on by default and can be switched off
 - [ ] The user has tried it and approved

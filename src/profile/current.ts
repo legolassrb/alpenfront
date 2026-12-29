@@ -1,5 +1,7 @@
 import { Profile, type KeyValueStore } from "./profile";
 
+export { MAX_VOLUME } from "./profile";
+
 /** Uses the browser's storage, or plain memory when the browser blocks it. */
 function browserStore(): KeyValueStore {
   try {

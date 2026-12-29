@@ -15,9 +15,10 @@ Phaser, TypeScript and Vite, with Vitest for tests.
 - `src/sim/`: game rules, with no Phaser imports. Tests drive them through `createWorld` and `stepWorld`
 - `src/scenes/`: Phaser scenes, which read the keyboard, step the simulation and draw the result
 - `src/ui/`: menus and dialogs, shown through `PanelStack`
-- `src/profile/`: looks, keys, options and the saved run, kept in the browser
-- `src/art/`: pixel art and lettering, drawn in code
-- `src/config.ts`: screen size and simulation step
+- `src/profile/`: looks, keys, options, the high score and the saved run, kept in the browser
+- `src/audio/`: `Jukebox`, which loads and plays all music and sound
+- `src/art/`: pixel art, comics and lettering, drawn in code
+- `src/config.ts`: screen size, drawing detail and simulation step. Positions are in units, and the camera enlarges them to the canvas (`useUnits`)
 
 ## Rules
 

@@ -1,12 +1,12 @@
-# 02: Knife, grenades and crates
+# 02: Knife, bombs and crates
 
-**What to build:** Close-range shots become knife attacks, C throws an arcing grenade, and crates drop more grenades.
+**What to build:** Close-range shots become knife attacks, C throws an arcing bomb once an upgrade allows it, and crates drop more bombs.
 
 **Blocked by:** 01
 
 **Status:** ready-for-agent
 
 - [ ] Shooting next to an enemy uses the knife
-- [ ] Each life starts with 10 grenades, shown on screen
-- [ ] Explosions hurt every enemy in range
-- [ ] Broken crates drop grenades
+- [x] The Bomb Belt upgrade gives 5 bombs at each checkpoint, shown on screen
+- [x] Explosions hurt every enemy in range
+- [ ] Broken crates drop bombs

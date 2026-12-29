@@ -5,47 +5,66 @@ export interface Ledge {
   width: number;
 }
 
-export interface RiflemanSpawn {
+/** A corner of the ground line. The ground runs straight from each point to the next. */
+export interface GroundPoint {
   x: number;
   y: number;
-  /** Whether he walks toward the hero. Riflemen on ledges hold their position. */
-  walks: boolean;
+}
+
+export type SoldierKind = "rifleman" | "grenadier" | "gunner" | "shield" | "guard";
+
+export interface SoldierSpawn {
+  x: number;
+  /** A rifleman unless stated otherwise. */
+  kind?: SoldierKind;
+  /** The ledge he stands guard on. Without one, he stands on the ground and walks toward the hero. */
+  ledge?: number;
+  /** He stays out of sight until the hero gets this far, then steps out. */
+  ambush?: number;
+}
+
+/** A barred door across the way. Shots break it down. */
+export interface GateSpawn {
+  x: number;
+  health: number;
 }
 
 export interface Stage {
   width: number;
+  /** Ordered from left to right. */
+  ground: GroundPoint[];
   ledges: Ledge[];
   checkpoints: number[];
-  riflemen: RiflemanSpawn[];
+  soldiers: SoldierSpawn[];
+  gates?: GateSpawn[];
+  /** Where the commander waits. Beating him clears the stage, instead of reaching its far end. */
+  commander?: number;
+  /** Multiplies the health of soldiers, who get tougher deeper in the castle. */
+  toughness?: number;
 }
 
+/** The usual height of the ground. Hills and dips move a little away from it. */
 export const GROUND_Y = 188;
 
-const onGround = (x: number): RiflemanSpawn => ({ x, y: GROUND_Y, walks: true });
-const onLedge = (x: number, y: number): RiflemanSpawn => ({ x, y, walks: false });
+export function groundAt(stage: Stage, x: number): number {
+  const { ground } = stage;
+  const next = ground.findIndex((point) => point.x >= x);
+  const to = ground[next === -1 ? ground.length - 1 : next];
+  const from = ground[next - 1] ?? to;
+  if (!from || !to) return GROUND_Y;
+  if (from === to || x >= to.x) return to.y;
+  return from.y + ((to.y - from.y) * (x - from.x)) / (to.x - from.x);
+}
 
-export const MOUNTAIN_PATH: Stage = {
-  width: 1900,
-  checkpoints: [40, 680, 1280],
-  ledges: [
-    { x: 400, y: 134, width: 90 },
-    { x: 780, y: 134, width: 80 },
-    { x: 880, y: 80, width: 90 },
-    { x: 1360, y: 134, width: 110 },
-    { x: 1540, y: 134, width: 80 },
-    { x: 1630, y: 80, width: 80 },
-  ],
-  riflemen: [
-    onGround(330),
-    onLedge(460, 134),
-    onGround(600),
-    onLedge(925, 80),
-    onGround(980),
-    onGround(1120),
-    onLedge(1430, 134),
-    onGround(1500),
-    onLedge(1670, 80),
-    onGround(1720),
-    onGround(1780),
-  ],
-};
+/** Half the width of a character. */
+export const HALF_WIDTH = 7;
+
+/** The highest surface at or below the given height. The ground counts even when it rises above it. */
+export function floorBelow(stage: Stage, x: number, y: number): number {
+  let floor = groundAt(stage, x);
+  for (const ledge of stage.ledges) {
+    const above = x > ledge.x - HALF_WIDTH && x < ledge.x + ledge.width + HALF_WIDTH;
+    if (above && y <= ledge.y && ledge.y < floor) floor = ledge.y;
+  }
+  return floor;
+}

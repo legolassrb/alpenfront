@@ -9,5 +9,7 @@
 - [ ] Prisoners and hidden medals can be collected
 - [ ] 3 credits are offered after the last life is lost
 - [ ] Results show every statistic in the spec and a rank from C to S
-- [ ] The top 10 is still there after a page reload
-- [ ] The landing screen offers High Scores
+- [x] Results show the enemies beaten, shots per enemy, health and lives lost, time, and the points for each
+- [x] The highest score is on the landing screen, and still there after a page reload
+- [x] The top 10 is still there after a page reload
+- [x] The landing screen offers Scores, with the name, gun, story progress and score of each run

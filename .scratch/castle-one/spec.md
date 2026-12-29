@@ -1,4 +1,4 @@
-# Castle One: the first stage of Alpenfront
+# Castle One: the first castle of Alpenfront
 
 **Status:** ready-for-agent
 
@@ -8,7 +8,7 @@ The player wants a short arcade game with the look and challenge of the 80s, pla
 
 ## Solution
 
-One polished stage of 2-3 minutes. The player creates a look, chooses a gun and fights along a mountain path, through a village and past a castle gate to a steam tank in the courtyard. An upgrade follows each of the first three sections. The stage ends with a rank and a view of the next castle.
+One polished castle of about 7-10 minutes. The player creates a look, chooses a gun and fights along a short mountain path, then through five stages: the courtyard, the ground before the inner gates, the hallway, the stairs and the throne room, where the Legion's commander waits. An upgrade follows the opening and each of the first four stages. The castle ends with a rank and a view of the next one.
 
 ## User Stories
 
@@ -19,23 +19,23 @@ One polished stage of 2-3 minutes. The player creates a look, chooses a gun and 
 5. As a player, I want to shoot forward, up, and down while jumping, so that I can reach enemies anywhere.
 6. As a player, I want to crouch under shots, so that I can dodge without retreating.
 7. As a player, I want shooting at point-blank range to become a knife attack, so that close fights feel different.
-8. As a player, I want 10 grenades per life, so that I can break through tough spots.
+8. As a player, I want to unlock bombs with an upgrade, so that I can break through tough spots.
 9. As a player, I want to choose my hero's headgear, uniform color, skin tone and name, so that the hero is mine.
 10. As a player, I want looks to have no effect on play, so that scores are fair.
-11. As a player, I want to choose one of four guns, so that each run can play differently.
-12. As a player, I want to pick one of three upgrades after each section before the courtyard, so that my run develops.
+11. As a player, I want to choose one of six guns, so that each run can play differently.
+12. As a player, I want to pick one of three upgrades after the opening and each of the first four stages, so that my run develops.
 13. As a player, I want to keep upgrades when I lose a life or use a credit, so that a setback isn't crushing.
 14. As a player, I want enemies to signal before they attack, so that I can react.
 15. As a player, I want each enemy type to need a different response, so that fights stay interesting.
-16. As a player, I want a boss with three phases, so that the stage has a climax.
+16. As a player, I want a boss with three phases, so that the castle has a climax.
 17. As a player, I want 3 lives, 3 credits and checkpoints, so that the game is hard but fair.
 18. As a player, I want to free prisoners and find medals, so that exploring pays off.
 19. As a player, I want results with time, kills, accuracy, prisoners, medals, deaths and a rank, so that I have a reason to replay.
 20. As a player, I want a top-10 table saved in my browser, so that I can beat my own scores.
-21. As a player, I want chiptune-style music and effects, so that it sounds like the era.
+21. As a player, I want chiptune-style music and effects with separate volumes, so that it sounds like the era at a level I like.
 22. As a player, I want Esc or Enter to pause, with Resume, Controls and Exit to Main Menu, so that I can step away.
 23. As a player, I want to see the next castle after winning, so that I look forward to it.
-24. As a player, I want a landing screen with Continue, New Run, Controls and Options, so that I can find everything.
+24. As a player, I want a landing screen with Continue, New Run, Controls and Options, so that I can find everything. It opens with a short intro that any key skips, and a fight plays beside the menu.
 25. As a player, I want to continue a saved run after closing the browser, so that I don't lose progress.
 26. As a player, I want to change the keys, so that the game suits my keyboard.
 27. As a player, I want arcade scanlines that I can switch off, so that I get the look I prefer.
@@ -43,17 +43,27 @@ One polished stage of 2-3 minutes. The player creates a look, chooses a gun and 
 ## Implementation Decisions
 
 - The rules are a simulation without Phaser that advances in fixed 60 Hz steps and takes one input snapshot per step (ADR 0001).
-- The screen is 224 pixels high. Its width follows the window's shape within limits, and the picture is then scaled to fit.
-- Keys: arrows move, aim up and crouch; Z shoots, X jumps, C throws a grenade, Enter or Esc pauses. All but Enter and Esc can be changed; choosing a key already in use swaps the two.
-- Any hit kills the hero, who returns at the latest checkpoint and can't be hurt for a moment.
-- Guns: rifle (balanced), machine gun (fast, weak), shotgun (strong, short range), flamethrower (very short range, passes through enemies). All have unlimited ammo, and there are no gun pickups.
-- Three upgrades are drawn at random from a pool of 12 after the path, village and gate. They last until game over.
-- Enemies: rifleman, grenade thrower, shield soldier and a fixed machine-gun nest.
-- The boss is a steam tank that breaks through the courtyard wall.
-- Crates drop grenades and medals.
+- The screen is 224 units high. Its width follows the window's shape within limits, and the picture is then scaled to fit. Each unit is 4 by 4 canvas pixels: characters and lettering use all of them, and scenery is drawn at 2 by 2.
+- Keys: arrows move, aim up and crouch; Z shoots, X jumps, C throws a bomb, Enter or Esc pauses. All but Enter and Esc can be changed; choosing a key already in use swaps the two.
+- The hero has 100 health, shown as a bar. Losing it all costs a life, and the hero returns at the latest checkpoint with full health and can't be hurt for a moment. Each checkpoint gives 50 health back.
+- Every enemy has its own health, and soldiers get up to 70% tougher deeper in the castle. Damage varies by up to 15%.
+- Enemy attacks trade speed for damage: gunners fire fast, light shots, and the commander slow, heavy ones. Grenades and the guard's halberd hurt most.
+- Guns: rifle, machine gun, shotgun, long rifle, revolver and flamethrower. Each has its own damage, fire speed, range and chance of a critical hit, which does double damage. All have unlimited ammo, and there are no gun pickups. The numbers are in `src/sim/guns.ts`.
+- Three upgrades are drawn at random from a pool of 25 after the opening and each of the first four stages. They last until game over. Bombs are always in the first offer, and upgrades that improve bombs need them first. The pool is in `src/sim/upgrades.ts`.
+- Enemies: rifleman, grenade thrower, shield soldier, a fixed machine-gun nest, and an armored guard inside the castle.
+- The boss is the Legion's commander in steam-powered armor, in the throne room.
+- The ground can slope. Rock outcrops can be jumped onto from below and never block the way.
+- Shots pass at head height, so crouching dodges them unless the shooter is clearly higher or lower.
+- Hits cause sparks, a very short freeze and a slight screen shake, which Options can turn off.
+- Crates drop bombs and medals.
 - Characters are original art drawn in code (ADR 0002), and the enemy is fictional (ADR 0003).
-- Characters are about 40 pixels tall. Sections have their own time of day: sunset path, dusk village, night castle.
-- One saved run is updated at each checkpoint with the lives and score held on reaching it. Continuing brings back only the enemies past that checkpoint. Game over or finishing deletes it.
+- Characters are about 40 units tall. The path is at sunset, the courtyard and gates are at night, and the rest is lit from inside.
+- Entering a stage brings the lives back up to 3, if fewer are left.
+- One saved run is updated at each checkpoint, including the start of every stage, with the lives and score held on reaching it. Continuing brings back only the enemies past that checkpoint. Game over or finishing deletes it.
+- Music and effects are CC0 tracks by Juhani Junkala. Menus, mountain path and victory have their own tracks; the courtyard and gates share one, the hallway and stairs share another, and the boss has its own.
+- Each finished stage gives up to 1,000 points each for aim (shots needed against shots fired), health kept, lives kept and speed. All four shrink with the share of enemies left behind, so running past them doesn't pay. The numbers are in `src/sim/score.ts`.
+- A bar at the top shows how much of the story is done. The opening and the five stages count the same, and the commander's lost health fills the last part.
+- Two comic pages open a run. One page follows victory and another follows losing the last life. Then the results show the score and its parts. Esc skips a comic.
 - Scores, looks, keys and options are stored in the browser only.
 - Pushing to the main branch tests, builds and publishes to GitHub Pages.
 

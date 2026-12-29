@@ -1,4 +1,4 @@
-export const ACTIONS = ["left", "right", "up", "down", "shoot", "jump"] as const;
+export const ACTIONS = ["left", "right", "up", "down", "shoot", "jump", "bomb"] as const;
 export type Action = (typeof ACTIONS)[number];
 
 /** The browser key code assigned to each action. */
@@ -12,7 +12,7 @@ export const UP = 38;
 export const RIGHT = 39;
 export const DOWN = 40;
 
-export const DEFAULT_CONTROLS: Controls = { left: LEFT, right: RIGHT, up: UP, down: DOWN, shoot: 90, jump: 88 };
+export const DEFAULT_CONTROLS: Controls = { left: LEFT, right: RIGHT, up: UP, down: DOWN, shoot: 90, jump: 88, bomb: 67 };
 
 const NAMED_KEYS: Record<number, string> = {
   16: "SHIFT",
@@ -36,6 +36,15 @@ export function rebind(controls: Controls, action: Action, code: number): Contro
   const other = ACTIONS.find((candidate) => candidate !== action && controls[candidate] === code);
   if (other) changed[other] = controls[action];
   return changed;
+}
+
+/** Gives an action that is newer than the saved controls its usual key, or another one if that is taken. */
+export function completeControls(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value;
+  const saved = value as Partial<Controls>;
+  const isFree = (code: number) => !Object.values(saved).includes(code);
+  const missing = saved.bomb === undefined && [DEFAULT_CONTROLS.bomb, 86, 66, 65, 83, 68, 70, 71].find(isFree);
+  return missing ? { ...saved, bomb: missing } : saved;
 }
 
 export function isControls(value: unknown): value is Controls {

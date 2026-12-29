@@ -1,22 +1,27 @@
 import * as Phaser from "phaser";
-import { createHeroTextures } from "../art/characters";
-import { Figure } from "../art/Figure";
+import { createHeroTextures, runLegs } from "../art/characters";
+import { Figure, type Pose } from "../art/Figure";
 import { drawText, textWidth } from "../art/lettering";
 import { centerTitleScenery, createTitleScenery } from "../art/scenery";
 import { Weather } from "../art/Weather";
-import { SCREEN_HEIGHT } from "../config";
+import { SCREEN_HEIGHT, viewWidth } from "../config";
 import { BACKSPACE, DOWN, ENTER, ESCAPE, RIGHT, UP } from "../profile/controls";
 import { profile } from "../profile/current";
 import { DEFAULT_NAME, HEADGEAR, NAME_LENGTH, randomLook, SKINS, UNIFORMS, type Look } from "../profile/look";
 import { cycle, DIM, drawBox, drawCentered, GOLD, WHITE } from "../ui/panels";
 import { PANEL_DEPTH, PanelStack } from "../ui/PanelStack";
+import { useUnits } from "../ui/ScreenLayer";
 
 const ROWS = ["headgear", "uniform", "skin", "name", "random", "start"] as const;
 const CHOICES = { headgear: HEADGEAR, uniform: UNIFORMS, skin: SKINS };
 const PREVIEW_SCALE = 3;
 const PREVIEW_FEET = 187;
+/** Moves the hero back, so that the rifle fits in the box too. */
+const PREVIEW_SHIFT = 5;
 /** The preview alternates between standing and running, spending this long on each. */
 const PREVIEW_MS = 2200;
+/** Matches the hero's running speed, in pixels per millisecond. */
+const PREVIEW_SPEED = 0.11;
 
 /** Hero creation: looks and a name, with a live preview. */
 export class HeroScene extends Phaser.Scene {
@@ -33,6 +38,7 @@ export class HeroScene extends Phaser.Scene {
   create(): void {
     this.look = profile.look;
     this.selected = ROWS.indexOf("start");
+    useUnits(this);
     createTitleScenery(this);
     this.add.rectangle(0, 0, 2000, SCREEN_HEIGHT, 0x14122b, 0.45).setOrigin(0);
     this.weather = new Weather(this);
@@ -47,11 +53,14 @@ export class HeroScene extends Phaser.Scene {
   }
 
   override update(time: number): void {
-    const width = this.scale.width;
+    const width = viewWidth(this);
     centerTitleScenery(this);
     this.weather.draw(time, 0, width);
-    const legs = Math.floor(time / PREVIEW_MS) % 2 ? Figure.runLegs(time) : "stand";
-    this.preview.pose(legs, "forward", false, this.cameras.main.scrollX + this.previewX(width), PREVIEW_FEET, 1, time);
+    const running = Math.floor(time / PREVIEW_MS) % 2 === 1;
+    const pose: Pose = running
+      ? { legs: runLegs(time * PREVIEW_SPEED), upper: "run", tail: "run" }
+      : { legs: "stand", upper: "forward", tail: "idle" };
+    this.preview.show(pose, this.cameras.main.scrollX + this.previewX(width) - PREVIEW_SHIFT, PREVIEW_FEET, 1, time);
   }
 
   private previewX(width: number): number {
@@ -74,7 +83,7 @@ export class HeroScene extends Phaser.Scene {
     } else if (row === "random") {
       if (code === ENTER) this.look = randomLook(name);
     } else if (row === "start") {
-      if (code === ENTER) this.startRun();
+      if (code === ENTER) this.chooseGun();
     } else {
       const direction = code === ENTER ? RIGHT : code;
       this.look = { ...this.look, [row]: cycle(this.look[row], CHOICES[row].length, direction) };
@@ -82,9 +91,9 @@ export class HeroScene extends Phaser.Scene {
     this.preview.costume = createHeroTextures(this.textures, this.look);
   }
 
-  private startRun(): void {
+  private chooseGun(): void {
     profile.look = this.look;
-    this.scene.start("stage", { look: this.look });
+    this.scene.start("gun");
   }
 
   private draw(ctx: CanvasRenderingContext2D, width: number): void {
@@ -100,7 +109,7 @@ export class HeroScene extends Phaser.Scene {
       const active = index === this.selected;
       const color = active ? WHITE : DIM;
       if (row === "random" || row === "start") {
-        const label = row === "random" ? "RANDOM" : "START RUN";
+        const label = row === "random" ? "RANDOM" : "CHOOSE GUN";
         const y = row === "random" ? 152 : 171;
         drawText(ctx, (active ? "> " : "  ") + label, middle - 6, y, active ? GOLD : DIM, 2);
         return;

@@ -4,16 +4,20 @@ A run-and-gun in which a lone hero fights from castle to castle through the Bava
 
 ## World
 
-**Stage**:
-One full journey to a castle, ending in a **Boss** fight.
-_Avoid_: Level, map
+**Castle**:
+One full journey through a castle: the **Opening**, then five **Stages**, ending in a **Boss** fight.
+_Avoid_: World, campaign
 
-**Section**:
-One part of a **Stage**: mountain path, village, castle gate or courtyard.
-_Avoid_: Substage, zone, area
+**Opening**:
+The short mountain path that leads to the first **Stage**.
+_Avoid_: Prologue, tutorial
+
+**Stage**:
+One part of a **Castle**: courtyard, gates, hallway, stairs or throne room.
+_Avoid_: Level, section, map
 
 **Checkpoint**:
-A place in a **Stage** where the **Hero** returns after losing a life.
+A place where the **Hero** returns after losing a life. The start of every **Stage** is one.
 
 **Run**:
 One attempt at the game, from choosing a **Gun** to game over or victory.
@@ -38,8 +42,18 @@ The weapon chosen at the start of a **Run** and kept throughout.
 _Avoid_: Pickup
 
 **Upgrade**:
-An improvement picked from three offers after each **Section** before the courtyard, kept until the **Run** ends.
+An improvement picked from three offers after the opening and each of the first four **Stages**, kept until the **Run** ends.
 _Avoid_: Boon, perk, power-up
+
+**Health**:
+What hits take away, from the **Hero** or an enemy. The hero loses a life when none is left.
+_Avoid_: HP, energy
+
+**Critical hit**:
+A lucky shot that does double damage or more.
+
+**Bomb**:
+What the **Hero** throws, once an **Upgrade** allows it. The Legion throws grenades.
 
 **Credit**:
 A chance to carry on after losing the last life, as in an arcade.
@@ -54,8 +68,23 @@ _Avoid_: Germans, Nazis
 **Rifleman**:
 A Legion soldier who raises a rifle as a warning, then fires one shot.
 
+**Grenade thrower**:
+A Legion soldier who winds up, then lobs a grenade at where the **Hero** stands.
+
+**Machine-gun nest**:
+A gunner behind sandbags who fires in bursts with a pause between them.
+
+**Shield soldier**:
+A Legion soldier whose shield stops shots from the front until he lowers it to fire.
+
+**Armored guard**:
+A Legion soldier in plate armor with a halberd, who fights only up close.
+
 **Boss**:
-The large opponent at the end of a **Stage**. The first is the steam tank.
+The large opponent at the end of a **Castle**. The first is the **Commander**.
+
+**Commander**:
+The Legion's leader at the first **Castle**, who fights in steam-powered armor.
 
 ## Rewards
 
@@ -63,8 +92,20 @@ The large opponent at the end of a **Stage**. The first is the steam tank.
 A captive the **Hero** can free for points, listed by name in the results.
 _Avoid_: Hostage
 
+**Story progress**:
+How much of the **Castle** is behind the hero, as a percentage. Every stage counts the same.
+
+**Bonus**:
+Points for a finished **Stage**, for aim, health, lives and speed. It shrinks with the share of enemies left behind.
+
+**High score**:
+The best score of any finished **Run**, won or lost, shown on the landing screen. The ten best are listed under Scores.
+
+**Comic**:
+The story told in panels before a **Run** and after it ends.
+
 **Medal**:
 A hidden collectible worth points.
 
 **Rank**:
-The grade from C to S given for a finished **Stage**.
+The grade from C to S given for a finished **Castle**.

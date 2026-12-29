@@ -3,11 +3,11 @@ import { STEP_SECONDS } from "../config";
 import { GROUND_Y, type Stage } from "./stage";
 import { createWorld, stepWorld, type Input, type World } from "./world";
 
-const idle: Input = { left: false, right: false, up: false, down: false, jump: false, shoot: false };
-const rifleman = (x: number, y = GROUND_Y) => ({ x, y, walks: true });
+const idle: Input = { left: false, right: false, up: false, down: false, jump: false, shoot: false, bomb: false };
+const rifleman = (x: number) => ({ x });
 
 function stageWith(parts: Partial<Stage> = {}): Stage {
-  return { width: 1000, ledges: [], checkpoints: [100], riflemen: [], ...parts };
+  return { width: 1000, ground: [{ x: 0, y: GROUND_Y }], ledges: [], checkpoints: [100], soldiers: [], ...parts };
 }
 
 function play(world: World, seconds: number, keys: Partial<Input> = {}, each?: () => void): void {
@@ -64,53 +64,58 @@ describe("hero", () => {
 
 describe("combat", () => {
   it("scores when a shot hits a rifleman", () => {
-    const world = createWorld(stageWith({ riflemen: [rifleman(200)] }));
-    play(world, 0.5, { shoot: true });
+    const world = createWorld(stageWith({ soldiers: [rifleman(200)] }));
+    play(world, 0.7, { shoot: true });
     expect(world.score).toBe(100);
     play(world, 1);
-    expect(world.riflemen).toHaveLength(0);
+    expect(world.soldiers).toHaveLength(0);
   });
 
   it("hits a rifleman overhead when aiming up", () => {
-    const world = createWorld(stageWith({ riflemen: [{ ...rifleman(105, 80), walks: false }] }));
+    const world = createWorld(
+      stageWith({ ledges: [{ x: 80, y: 80, width: 60 }], soldiers: [{ x: 105, ledge: 0 }] }),
+    );
     play(world, 0.5, { shoot: true, up: true });
     expect(world.score).toBe(100);
   });
 
   it("gives a warning before a rifleman fires", () => {
-    const world = createWorld(stageWith({ riflemen: [rifleman(200)] }));
+    const world = createWorld(stageWith({ soldiers: [rifleman(200)] }));
     play(world, 0.5);
-    expect(world.riflemen[0]?.state).toBe("aiming");
+    expect(world.soldiers[0]?.state).toBe("aiming");
     expect(world.bullets).toHaveLength(0);
     play(world, 0.2);
     expect(world.bullets).toHaveLength(1);
   });
 
-  it("kills a standing hero but misses a crouching one", () => {
-    const standing = createWorld(stageWith({ riflemen: [rifleman(200)] }));
+  it("hurts a standing hero but misses a crouching one", () => {
+    const standing = createWorld(stageWith({ soldiers: [rifleman(200)] }));
     play(standing, 2);
-    expect(standing.lives).toBe(2);
+    expect(standing.hero.health).toBeLessThan(100);
+    expect(standing.lives).toBe(3);
 
-    const crouching = createWorld(stageWith({ riflemen: [rifleman(200)] }));
+    const crouching = createWorld(stageWith({ soldiers: [rifleman(200)] }));
     play(crouching, 6, { down: true });
-    expect(crouching.lives).toBe(3);
+    expect(crouching.hero.health).toBe(100);
   });
 });
 
 describe("lives", () => {
   it("returns the hero to the latest checkpoint, safe for a moment", () => {
-    const world = createWorld(stageWith({ checkpoints: [100, 300], riflemen: [rifleman(620)] }));
+    const world = createWorld(stageWith({ checkpoints: [100, 300], soldiers: [rifleman(620)] }));
     play(world, 3, { right: true });
+    world.hero.health = 1;
     play(world, 5, {}, () => {
-      if (world.lives === 2 && !world.hero.dead) world.riflemen = [];
+      if (world.lives === 2 && !world.hero.dead) world.soldiers = [];
     });
+    expect(world.hero.health).toBe(100);
     expect(world.lives).toBe(2);
     expect(world.hero.x).toBe(300);
   });
 
   it("ends the game when the last life is lost", () => {
-    const world = createWorld(stageWith({ riflemen: [rifleman(200)] }));
-    play(world, 30);
+    const world = createWorld(stageWith({ soldiers: [rifleman(200)] }));
+    play(world, 90);
     expect(world.lives).toBe(0);
     expect(world.status).toBe("gameOver");
   });
@@ -124,17 +129,72 @@ describe("lives", () => {
 
 describe("saved progress", () => {
   it("records lives and score when the hero reaches a checkpoint", () => {
-    const world = createWorld(stageWith({ checkpoints: [100, 300], riflemen: [rifleman(200)] }));
-    play(world, 0.5, { shoot: true });
+    const world = createWorld(stageWith({ checkpoints: [100, 300], soldiers: [rifleman(200)] }));
+    play(world, 0.7, { shoot: true });
     expect(world.progress).toEqual({ checkpoint: 100, lives: 3, score: 0 });
     play(world, 2, { right: true });
-    expect(world.progress).toEqual({ checkpoint: 300, lives: 3, score: 100 });
+    expect(world.progress).toMatchObject({ checkpoint: 300, lives: 3, score: 100 });
   });
 
   it("continues from the checkpoint, facing only the enemies past it", () => {
-    const stage = stageWith({ checkpoints: [100, 300], riflemen: [rifleman(200), rifleman(700)] });
+    const stage = stageWith({ checkpoints: [100, 300], soldiers: [rifleman(200), rifleman(700)] });
     const world = createWorld(stage, { checkpoint: 300, lives: 2, score: 500 });
     expect(world).toMatchObject({ lives: 2, score: 500, hero: { x: 300 } });
-    expect(world.riflemen.map((r) => r.x)).toEqual([700]);
+    expect(world.soldiers.map((r) => r.x)).toEqual([700]);
+  });
+});
+
+describe("uneven ground", () => {
+  const hill = [
+    { x: 0, y: 188 },
+    { x: 200, y: 188 },
+    { x: 300, y: 148 },
+    { x: 400, y: 188 },
+  ];
+
+  it("keeps the hero's feet on the ground uphill and downhill", () => {
+    const world = createWorld(stageWith({ ground: hill }));
+    let highest = GROUND_Y;
+    play(world, 3.2, { right: true }, () => {
+      expect(world.hero.grounded).toBe(true);
+      highest = Math.min(highest, world.hero.y);
+    });
+    expect(highest).toBeLessThan(150);
+    expect(world.hero.y).toBe(188);
+  });
+
+  it("lets the hero duck a shot from slightly higher ground", () => {
+    const ground = [
+      { x: 0, y: 188 },
+      { x: 150, y: 188 },
+      { x: 190, y: 172 },
+    ];
+    const crouching = createWorld(stageWith({ ground, soldiers: [rifleman(220)] }));
+    play(crouching, 6, { down: true });
+    expect(crouching.hero.health).toBe(100);
+
+    const standing = createWorld(stageWith({ ground, soldiers: [rifleman(220)] }));
+    play(standing, 2);
+    expect(standing.hero.health).toBeLessThan(100);
+  });
+
+  it("stops bullets that hit a hillside", () => {
+    const steep = [
+      { x: 0, y: 188 },
+      { x: 150, y: 188 },
+      { x: 170, y: 130 },
+    ];
+    const world = createWorld(stageWith({ ground: steep }));
+    play(world, 0.5, { shoot: true });
+    expect(world.impacts[0]).toMatchObject({ on: "ground" });
+  });
+
+  it("brings a hero who is shot in the air back to the ground", () => {
+    const world = createWorld(stageWith());
+    play(world, 0.3, { jump: true });
+    world.hero.dead = true;
+    world.hero.respawnTimer = 1;
+    play(world, 0.8);
+    expect(world.hero.y).toBe(GROUND_Y);
   });
 });
