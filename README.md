@@ -1,0 +1,17 @@
+# Alpenfront
+
+An 80s-style run-and-gun for the PC browser. Fight through the Bavarian Alps, from castle to castle, against the Iron Legion.
+
+## Play locally
+
+    npm install
+    npm run dev
+
+| Key | Action |
+| --- | --- |
+| Left / Right | Move |
+| Up | Aim up |
+| Down | Crouch, or aim down while jumping |
+| Z | Shoot (hold to keep firing) |
+| X | Jump (hold to jump higher) |
+| Enter | Pause, or restart after the game ends |

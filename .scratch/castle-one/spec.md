@@ -1,0 +1,65 @@
+# Castle One: the first stage of Alpenfront
+
+**Status:** ready-for-agent
+
+## Problem Statement
+
+The player wants a short arcade game with the look and challenge of the 80s, playable at once in a PC browser, without the stiff controls of the time.
+
+## Solution
+
+One polished stage of 2-3 minutes. The player creates a look, chooses a gun and fights along a mountain path, through a village and past a castle gate to a steam tank in the courtyard. An upgrade follows each of the first three sections. The stage ends with a rank and a view of the next castle.
+
+## User Stories
+
+1. As a player, I want to open a link and play, so that I don't have to install anything.
+2. As a player, I want the game to fill my browser window, so that it feels like an arcade screen.
+3. As a player, I want movement to respond instantly, so that a death feels like my own mistake.
+4. As a player, I want a higher jump when I hold the key longer, so that I can control my landing.
+5. As a player, I want to shoot forward, up, and down while jumping, so that I can reach enemies anywhere.
+6. As a player, I want to crouch under shots, so that I can dodge without retreating.
+7. As a player, I want shooting at point-blank range to become a knife attack, so that close fights feel different.
+8. As a player, I want 10 grenades per life, so that I can break through tough spots.
+9. As a player, I want to choose my hero's headgear, uniform color, skin tone and name, so that the hero is mine.
+10. As a player, I want looks to have no effect on play, so that scores are fair.
+11. As a player, I want to choose one of four guns, so that each run can play differently.
+12. As a player, I want to pick one of three upgrades after each section before the courtyard, so that my run develops.
+13. As a player, I want to keep upgrades when I lose a life or continue, so that a setback isn't crushing.
+14. As a player, I want enemies to signal before they attack, so that I can react.
+15. As a player, I want each enemy type to need a different response, so that fights stay interesting.
+16. As a player, I want a boss with three phases, so that the stage has a climax.
+17. As a player, I want 3 lives, 3 continues and checkpoints, so that the game is hard but fair.
+18. As a player, I want to free prisoners and find medals, so that exploring pays off.
+19. As a player, I want results with time, kills, accuracy, prisoners, medals, deaths and a rank, so that I have a reason to replay.
+20. As a player, I want a top-10 table saved in my browser, so that I can beat my own scores.
+21. As a player, I want chiptune-style music and effects, so that it sounds like the era.
+22. As a player, I want to pause, so that I can step away.
+23. As a player, I want to see the next castle after winning, so that I look forward to it.
+
+## Implementation Decisions
+
+- The rules are a simulation without Phaser that advances in fixed 60 Hz steps and takes one input snapshot per step (ADR 0001).
+- The screen is 224 pixels high. Its width follows the window's shape within limits, and the picture is then scaled to fit.
+- Keys: arrows move, aim up and crouch; Z shoots, X jumps, C throws a grenade, Enter starts or pauses.
+- Any hit kills the hero, who returns at the latest checkpoint and can't be hurt for a moment.
+- Guns: rifle (balanced), machine gun (fast, weak), shotgun (strong, short range), flamethrower (very short range, passes through enemies). All have unlimited ammo, and there are no gun pickups.
+- Three upgrades are drawn at random from a pool of 12 after the path, village and gate. They last until game over.
+- Enemies: rifleman, grenade thrower, shield soldier and a fixed machine-gun nest.
+- The boss is a steam tank that breaks through the courtyard wall.
+- Crates drop grenades and medals.
+- Characters are original art drawn in code (ADR 0002), and the enemy is fictional (ADR 0003).
+- Scores are stored in the browser only.
+- Pushing to the main branch tests, builds and publishes to GitHub Pages.
+
+## Testing Decisions
+
+- There is one test seam: create a world, step it with inputs, and check the resulting state. Tests describe what a player would notice, not internal helpers.
+- Drawing and sound are checked by running the game.
+
+## Out of Scope
+
+Touch controls and iPhone, gamepads, further castles, online scores, permanent upgrades, multiplayer, and looks that change play.
+
+## Further Notes
+
+The name is a working title: a web search found no game called Alpenfront, but that is not a trademark check.
