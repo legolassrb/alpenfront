@@ -14,4 +14,6 @@ An 80s-style run-and-gun for the PC browser. Fight through the Bavarian Alps, fr
 | Down | Crouch, or aim down while jumping |
 | Z | Shoot (hold to keep firing) |
 | X | Jump (hold to jump higher) |
-| Enter | Pause, or restart after the game ends |
+| Enter or Esc | Pause |
+
+All keys except Enter and Esc can be changed under Controls. Your hero, settings and current run are saved in the browser.

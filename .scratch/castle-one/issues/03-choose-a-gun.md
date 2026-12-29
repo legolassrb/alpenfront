@@ -7,4 +7,4 @@
 **Status:** ready-for-agent
 
 - [ ] Rifle, machine gun, shotgun and flamethrower behave as the spec describes
-- [ ] The gun stays for the whole run
+- [ ] The gun stays for the whole run, and the saved run includes it

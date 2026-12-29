@@ -33,6 +33,7 @@ export interface Hero {
 }
 
 export interface Rifleman {
+  id: number;
   x: number;
   y: number;
   walks: boolean;
@@ -50,6 +51,13 @@ export interface Bullet {
   from: "hero" | "legion";
 }
 
+/** What a saved run needs: where the hero returns, and the lives and score held on getting there. */
+export interface RunProgress {
+  checkpoint: number;
+  lives: number;
+  score: number;
+}
+
 export interface World {
   stage: Stage;
   status: "playing" | "gameOver" | "cleared";
@@ -58,23 +66,24 @@ export interface World {
   bullets: Bullet[];
   lives: number;
   score: number;
-  checkpoint: number;
+  /** Replaced by a new object each time the hero reaches a checkpoint. */
+  progress: RunProgress;
 }
 
-export const STANDING_HEIGHT = 26;
-export const CROUCHING_HEIGHT = 16;
-const HALF_WIDTH = 5;
+export const STANDING_HEIGHT = 38;
+export const CROUCHING_HEIGHT = 26;
+const HALF_WIDTH = 7;
 
 const RUN_SPEED = 110;
-const JUMP_SPEED = 285;
-const GRAVITY = 760;
+const JUMP_SPEED = 325;
+const GRAVITY = 800;
 /** Letting go of jump early caps the remaining upward speed, which gives a short hop. */
 const HOP_SPEED = 110;
 /** Grace periods that make jumps forgiving: just after leaving an edge, and just before landing. */
 const COYOTE_SECONDS = 0.08;
 const JUMP_BUFFER_SECONDS = 0.1;
 
-const SHOT_SECONDS = 0.2;
+export const SHOT_SECONDS = 0.2;
 const HERO_BULLET_SPEED = 330;
 const HERO_BULLET_LIFE = 0.6;
 
@@ -87,8 +96,8 @@ const LEGION_BULLET_SPEED = 135;
 const LEGION_BULLET_LIFE = 2;
 const RIFLEMAN_POINTS = 100;
 
-const DYING_SECONDS = 0.45;
-const RESPAWN_SECONDS = 1.2;
+export const DYING_SECONDS = 0.45;
+export const RESPAWN_SECONDS = 1.2;
 const SAFE_SECONDS = 2;
 const STARTING_LIVES = 3;
 
@@ -112,17 +121,20 @@ function createHero(x: number, safeTimer: number): Hero {
   };
 }
 
-export function createWorld(stage: Stage): World {
-  const start = stage.checkpoints[0] ?? 40;
+/** Starts a stage from the beginning, or from saved progress with the enemies behind it gone. */
+export function createWorld(stage: Stage, saved?: RunProgress): World {
+  const progress = saved ?? { checkpoint: stage.checkpoints[0] ?? 40, lives: STARTING_LIVES, score: 0 };
   return {
     stage,
     status: "playing",
-    hero: createHero(start, 0),
-    riflemen: stage.riflemen.map((spawn) => ({ ...spawn, facing: -1, state: "waiting", timer: 0 })),
+    hero: createHero(progress.checkpoint, saved ? SAFE_SECONDS : 0),
+    riflemen: stage.riflemen
+      .filter((spawn) => !saved || spawn.x > saved.checkpoint)
+      .map((spawn, id) => ({ ...spawn, id, facing: -1, state: "waiting", timer: 0 })),
     bullets: [],
-    lives: STARTING_LIVES,
-    score: 0,
-    checkpoint: start,
+    lives: progress.lives,
+    score: progress.score,
+    progress,
   };
 }
 
@@ -149,7 +161,7 @@ function stepDeath(world: World, dt: number): void {
     world.status = "gameOver";
     return;
   }
-  world.hero = createHero(world.checkpoint, SAFE_SECONDS);
+  world.hero = createHero(world.progress.checkpoint, SAFE_SECONDS);
   world.bullets = [];
 }
 
@@ -194,7 +206,9 @@ function stepHero(world: World, input: Input, dt: number): void {
   }
 
   for (const checkpoint of stage.checkpoints) {
-    if (hero.x >= checkpoint) world.checkpoint = Math.max(world.checkpoint, checkpoint);
+    if (hero.x >= checkpoint && checkpoint > world.progress.checkpoint) {
+      world.progress = { checkpoint, lives: world.lives, score: world.score };
+    }
   }
   if (hero.x >= stage.width - 40) world.status = "cleared";
 }
@@ -213,13 +227,13 @@ function heroBullet(hero: Hero): Bullet {
   const common = { life: HERO_BULLET_LIFE, from: "hero" as const };
   if (hero.aim === "up") {
     const height = hero.crouching ? CROUCHING_HEIGHT : STANDING_HEIGHT;
-    return { ...common, x: hero.x + hero.facing * 2, y: hero.y - height - 6, vx: 0, vy: -HERO_BULLET_SPEED };
+    return { ...common, x: hero.x + hero.facing * 5, y: hero.y - height - 3, vx: 0, vy: -HERO_BULLET_SPEED };
   }
   if (hero.aim === "down") {
-    return { ...common, x: hero.x + hero.facing * 2, y: hero.y, vx: 0, vy: HERO_BULLET_SPEED };
+    return { ...common, x: hero.x + hero.facing * 5, y: hero.y - 8, vx: 0, vy: HERO_BULLET_SPEED };
   }
-  const y = hero.y - (hero.crouching ? 9 : 16);
-  return { ...common, x: hero.x + hero.facing * 12, y, vx: hero.facing * HERO_BULLET_SPEED, vy: 0 };
+  const y = hero.y - (hero.crouching ? 14 : 23);
+  return { ...common, x: hero.x + hero.facing * 18, y, vx: hero.facing * HERO_BULLET_SPEED, vy: 0 };
 }
 
 function stepRifleman(world: World, rifleman: Rifleman, dt: number): void {
@@ -256,14 +270,14 @@ function stepRifleman(world: World, rifleman: Rifleman, dt: number): void {
 
 /** Shots are level, so crouching dodges them, unless the hero is clearly higher or lower. */
 function riflemanBullet(rifleman: Rifleman, hero: Hero): Bullet {
-  const x = rifleman.x + rifleman.facing * 12;
-  const y = rifleman.y - 18;
+  const x = rifleman.x + rifleman.facing * 18;
+  const y = rifleman.y - 29;
   const common = { x, y, life: LEGION_BULLET_LIFE, from: "legion" as const };
-  if (Math.abs(hero.y - rifleman.y) < 20) {
+  if (Math.abs(hero.y - rifleman.y) < 28) {
     return { ...common, vx: rifleman.facing * LEGION_BULLET_SPEED, vy: 0 };
   }
   const dx = hero.x - x;
-  const dy = hero.y - 13 - y;
+  const dy = hero.y - 19 - y;
   const length = Math.hypot(dx, dy) || 1;
   return { ...common, vx: (dx / length) * LEGION_BULLET_SPEED, vy: (dy / length) * LEGION_BULLET_SPEED };
 }

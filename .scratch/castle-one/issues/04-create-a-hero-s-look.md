@@ -4,8 +4,9 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** ready-for-human
 
-- [ ] 3 headgear options, 4 uniform colors, 3 skin tones and a name of up to 8 letters
-- [ ] The look appears in every animation and is remembered in the browser
-- [ ] The look has no effect on play
+- [x] 3 headgear options, 4 uniform colors, 3 skin tones and a name of up to 8 letters
+- [x] The look appears in every animation and is remembered in the browser
+- [x] The look has no effect on play
+- [ ] The user has tried it and approved

@@ -36,7 +36,7 @@ describe("hero", () => {
   });
 
   it("jumps higher when the key is held", () => {
-    expect(jumpHeight(0.5)).toBeGreaterThan(45);
+    expect(jumpHeight(0.5)).toBeGreaterThan(56);
     expect(jumpHeight(0.05)).toBeLessThan(25);
   });
 
@@ -47,10 +47,10 @@ describe("hero", () => {
   });
 
   it("jumps up through a ledge and lands on it", () => {
-    const world = createWorld(stageWith({ ledges: [{ x: 80, y: 146, width: 60 }] }));
+    const world = createWorld(stageWith({ ledges: [{ x: 80, y: 134, width: 60 }] }));
     play(world, 0.5, { jump: true });
     play(world, 1);
-    expect(world.hero.y).toBe(146);
+    expect(world.hero.y).toBe(134);
   });
 
   it("aims down only in the air", () => {
@@ -72,7 +72,7 @@ describe("combat", () => {
   });
 
   it("hits a rifleman overhead when aiming up", () => {
-    const world = createWorld(stageWith({ riflemen: [{ ...rifleman(102, 104), walks: false }] }));
+    const world = createWorld(stageWith({ riflemen: [{ ...rifleman(105, 80), walks: false }] }));
     play(world, 0.5, { shoot: true, up: true });
     expect(world.score).toBe(100);
   });
@@ -119,5 +119,22 @@ describe("lives", () => {
     const world = createWorld(stageWith());
     play(world, 10, { right: true });
     expect(world.status).toBe("cleared");
+  });
+});
+
+describe("saved progress", () => {
+  it("records lives and score when the hero reaches a checkpoint", () => {
+    const world = createWorld(stageWith({ checkpoints: [100, 300], riflemen: [rifleman(200)] }));
+    play(world, 0.5, { shoot: true });
+    expect(world.progress).toEqual({ checkpoint: 100, lives: 3, score: 0 });
+    play(world, 2, { right: true });
+    expect(world.progress).toEqual({ checkpoint: 300, lives: 3, score: 100 });
+  });
+
+  it("continues from the checkpoint, facing only the enemies past it", () => {
+    const stage = stageWith({ checkpoints: [100, 300], riflemen: [rifleman(200), rifleman(700)] });
+    const world = createWorld(stage, { checkpoint: 300, lives: 2, score: 500 });
+    expect(world).toMatchObject({ lives: 2, score: 500, hero: { x: 300 } });
+    expect(world.riflemen.map((r) => r.x)).toEqual([700]);
   });
 });

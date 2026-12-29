@@ -19,6 +19,10 @@ A place in a **Stage** where the **Hero** returns after losing a life.
 One attempt at the game, from choosing a **Gun** to game over or victory.
 _Avoid_: Session, playthrough
 
+**Saved run**:
+The one **Run** kept in the browser, updated at each **Checkpoint** and resumed with Continue on the landing screen.
+_Avoid_: Save slot, save game
+
 ## Hero
 
 **Hero**:
@@ -37,8 +41,9 @@ _Avoid_: Pickup
 An improvement picked from three offers after each **Section** before the courtyard, kept until the **Run** ends.
 _Avoid_: Boon, perk, power-up
 
-**Continue**:
-A chance to carry on after losing the last life.
+**Credit**:
+A chance to carry on after losing the last life, as in an arcade.
+_Avoid_: Continue (that resumes a **Saved run**)
 
 ## Opposition
 
