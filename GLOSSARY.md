@@ -5,7 +5,7 @@ A run-and-gun in which a lone hero fights from castle to castle through the Bava
 ## World
 
 **Castle**:
-One full journey through a castle: the **Opening**, then five **Stages**, ending in a **Boss** fight.
+One full journey through a castle: the **Opening**, then ten **Stages**, ending in a **Boss** fight.
 _Avoid_: World, campaign
 
 **Opening**:
@@ -13,7 +13,7 @@ The short mountain path that leads to the first **Stage**.
 _Avoid_: Prologue, tutorial
 
 **Stage**:
-One part of a **Castle**: courtyard, gates, hallway, stairs or throne room.
+One part of a **Castle**: courtyard, gates, cellars, hallway, armory, library, stairs, ramparts, clock tower or throne room.
 _Avoid_: Level, section, map
 
 **Checkpoint**:
@@ -42,7 +42,7 @@ The weapon chosen at the start of a **Run** and kept throughout.
 _Avoid_: Pickup
 
 **Upgrade**:
-An improvement picked from three offers after the opening and each of the first four **Stages**, kept until the **Run** ends.
+An improvement picked from three offers after the opening and each of the first nine **Stages**, kept until the **Run** ends.
 _Avoid_: Boon, perk, power-up
 
 **Health**:
@@ -101,8 +101,12 @@ Points for a finished **Stage**, for aim, health, lives and speed. It shrinks wi
 **High score**:
 The best score of any finished **Run**, won or lost, shown on the landing screen. The ten best are listed under Scores.
 
-**Comic**:
-The story told in panels before a **Run** and after it ends.
+**Story**:
+The short animated film shown before a **Run** and after it ends, made of several **Scenes**.
+_Avoid_: Comic, cutscene, cinematic
+
+**Scene**:
+One shot of a **Story**, with its own place, actors and line of text.
 
 **Medal**:
 A hidden collectible worth points.

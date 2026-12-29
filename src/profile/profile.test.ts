@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CASTLE } from "../sim/castle";
 import { DEFAULT_CONTROLS, ENTER, isControls, rebind } from "./controls";
 import { DEFAULT_LOOK, isLook, randomLook } from "./look";
 import { Profile, type SavedRun } from "./profile";
@@ -114,6 +115,14 @@ describe("profile", () => {
   it("ignores damaged scores", () => {
     expect(new Profile(memoryStore({ "alpenfront.scores": '[{"score":"lots"}]' })).scores).toEqual([]);
   });
+
+  it.each([[1, "courtyard"], [3, "hallway"], [4, "stairs"], [5, "throne"]])(
+    "continues a run saved by number, before the castle had ten stages: %i",
+    (stage, id) => {
+      const profile = new Profile(memoryStore({ "alpenfront.run": JSON.stringify({ ...run, stage }) }));
+      expect(CASTLE[profile.run!.stage]!.id).toBe(id);
+    },
+  );
 
   it("ignores a run on a stage that doesn't exist", () => {
     const profile = new Profile(memoryStore({ "alpenfront.run": JSON.stringify({ ...run, stage: 9 }) }));

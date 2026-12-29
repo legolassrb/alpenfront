@@ -4,7 +4,9 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-human
+**Status:** wontfix
+
+The comics were replaced by animated scenes (22). The story bar stays.
 
 - [x] Two comic pages open a new run, with the hero's own look, gun and name
 - [x] One page follows victory, and another follows losing the last life

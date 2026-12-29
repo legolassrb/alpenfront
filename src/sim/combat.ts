@@ -56,7 +56,8 @@ export function withLuck(world: World, damage: number): number {
 export function hurtHero(world: World, x: number, y: number, damage: number): void {
   const { hero } = world;
   if (!canBeHurt(hero)) return;
-  const taken = Math.max(1, Math.round(withLuck(world, damage) * world.stats.damageTaken));
+  const { fierceness = 1 } = world.stage;
+  const taken = Math.max(1, Math.round(withLuck(world, damage) * fierceness * world.stats.damageTaken));
   world.tally.damageTaken += Math.min(taken, hero.health);
   hero.health = Math.max(0, hero.health - taken);
   hero.hurtTimer = HERO_HURT_SECONDS;

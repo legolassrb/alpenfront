@@ -87,17 +87,17 @@ describe("score", () => {
 describe("story progress", () => {
   it("runs from nothing at the first step to everything when the commander falls", () => {
     expect(storyProgress(0, createWorld(CASTLE[0]!.stage))).toBe(0);
-    const throne = createWorld(CASTLE[5]!.stage);
-    expect(storyProgress(5, throne)).toBeCloseTo(5 / 6);
+    const throne = createWorld(CASTLE.at(-1)!.stage);
+    expect(storyProgress(10, throne)).toBeCloseTo(10 / 11);
     throne.commander!.health = COMMANDER_HEALTH / 2;
-    expect(storyProgress(5, throne)).toBeCloseTo(5.5 / 6);
+    expect(storyProgress(10, throne)).toBeCloseTo(10.5 / 11);
     throne.commander!.health = 0;
-    expect(storyProgress(5, throne)).toBe(1);
+    expect(storyProgress(10, throne)).toBe(1);
   });
 
   it("meets the next stage where the last one ends", () => {
     const world = createWorld(CASTLE[1]!.stage);
     world.hero.x = world.stage.width - 40;
-    expect(storyProgress(1, world)).toBeCloseTo(2 / 6);
+    expect(storyProgress(1, world)).toBeCloseTo(2 / 11);
   });
 });

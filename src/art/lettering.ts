@@ -160,3 +160,14 @@ function paintLogoLetter(ctx: CanvasRenderingContext2D, rows: string[]): void {
     }
   }
 }
+
+/** Splits text into lines that fit a width. */
+export function wrap(text: string, width: number, scale: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const longer = lines.length > 0 ? `${lines.at(-1)} ${word}` : word;
+    if (lines.length > 0 && textWidth(longer, scale) <= width) lines[lines.length - 1] = longer;
+    else lines.push(word);
+  }
+  return lines;
+}

@@ -18,3 +18,7 @@ An 80s-style run-and-gun for the PC browser. Fight through the Bavarian Alps, fr
 | Enter or Esc | Pause |
 
 All keys except Enter and Esc can be changed under Controls. Your hero, settings and current run are saved in the browser.
+
+## Work on it
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains branches, versions, releases and publishing. [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.

@@ -8,7 +8,7 @@ The player wants a short arcade game with the look and challenge of the 80s, pla
 
 ## Solution
 
-One polished castle of about 7-10 minutes. The player creates a look, chooses a gun and fights along a short mountain path, then through five stages: the courtyard, the ground before the inner gates, the hallway, the stairs and the throne room, where the Legion's commander waits. An upgrade follows the opening and each of the first four stages. The castle ends with a rank and a view of the next one.
+One polished castle of about 12-18 minutes. The player creates a look, chooses a gun and fights along a short mountain path, then through ten stages: the courtyard, the ground before the inner gates, the cellars, the hallway, the armory, the library, the stairs, the ramparts, the clock tower and the throne room, where the Legion's commander waits. An upgrade follows the opening and each of the first nine stages. The castle ends with a rank and a view of the next one.
 
 ## User Stories
 
@@ -23,7 +23,7 @@ One polished castle of about 7-10 minutes. The player creates a look, chooses a 
 9. As a player, I want to choose my hero's headgear, uniform color, skin tone and name, so that the hero is mine.
 10. As a player, I want looks to have no effect on play, so that scores are fair.
 11. As a player, I want to choose one of six guns, so that each run can play differently.
-12. As a player, I want to pick one of three upgrades after the opening and each of the first four stages, so that my run develops.
+12. As a player, I want to pick one of three upgrades after the opening and each of the first nine stages, so that my run develops.
 13. As a player, I want to keep upgrades when I lose a life or use a credit, so that a setback isn't crushing.
 14. As a player, I want enemies to signal before they attack, so that I can react.
 15. As a player, I want each enemy type to need a different response, so that fights stay interesting.
@@ -49,7 +49,7 @@ One polished castle of about 7-10 minutes. The player creates a look, chooses a 
 - Every enemy has its own health, and soldiers get up to 70% tougher deeper in the castle. Damage varies by up to 15%.
 - Enemy attacks trade speed for damage: gunners fire fast, light shots, and the commander slow, heavy ones. Grenades and the guard's halberd hurt most.
 - Guns: rifle, machine gun, shotgun, long rifle, revolver and flamethrower. Each has its own damage, fire speed, range and chance of a critical hit, which does double damage. All have unlimited ammo, and there are no gun pickups. The numbers are in `src/sim/guns.ts`.
-- Three upgrades are drawn at random from a pool of 25 after the opening and each of the first four stages. They last until game over. Bombs are always in the first offer, and upgrades that improve bombs need them first. The pool is in `src/sim/upgrades.ts`.
+- Three upgrades are drawn at random from a pool of 25 after the opening and each of the first nine stages. They last until game over. Bombs are always in the first offer, and upgrades that improve bombs need them first. The pool is in `src/sim/upgrades.ts`.
 - Enemies: rifleman, grenade thrower, shield soldier, a fixed machine-gun nest, and an armored guard inside the castle.
 - The boss is the Legion's commander in steam-powered armor, in the throne room.
 - The ground can slope. Rock outcrops can be jumped onto from below and never block the way.
@@ -60,10 +60,12 @@ One polished castle of about 7-10 minutes. The player creates a look, chooses a 
 - Characters are about 40 units tall. The path is at sunset, the courtyard and gates are at night, and the rest is lit from inside.
 - Entering a stage brings the lives back up to 3, if fewer are left.
 - One saved run is updated at each checkpoint, including the start of every stage, with the lives and score held on reaching it. Continuing brings back only the enemies past that checkpoint. Game over or finishing deletes it.
-- Music and effects are CC0 tracks by Juhani Junkala. Menus, mountain path and victory have their own tracks; the courtyard and gates share one, the hallway and stairs share another, and the boss has its own.
+- Music and effects are CC0 tracks by Juhani Junkala. Menus, mountain path and victory have their own tracks; the outdoor stages and the armory share one, the other indoor stages share another, and the boss has its own.
 - Each finished stage gives up to 1,000 points each for aim (shots needed against shots fired), health kept, lives kept and speed. All four shrink with the share of enemies left behind, so running past them doesn't pay. The numbers are in `src/sim/score.ts`.
-- A bar at the top shows how much of the story is done. The opening and the five stages count the same, and the commander's lost health fills the last part.
-- Two comic pages open a run. One page follows victory and another follows losing the last life. Then the results show the score and its parts. Esc skips a comic.
+- A bar at the top shows how much of the story is done. The opening and the ten stages count the same, and the commander's lost health fills the last part.
+- An animated story of seven scenes opens a run. Four scenes follow victory, and three follow losing the last life. Then the results show the score and its parts. Enter goes on to the next scene, and Esc skips the story.
+- Saved runs name their stage, so that adding stages doesn't move them.
+- Online scores and a Cloudflare Worker are left for later. For now the game is only a static site.
 - Scores, looks, keys and options are stored in the browser only.
 - Pushing to the main branch tests, builds and publishes to GitHub Pages.
 

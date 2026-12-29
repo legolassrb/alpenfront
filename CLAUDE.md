@@ -17,7 +17,7 @@ Phaser, TypeScript and Vite, with Vitest for tests.
 - `src/ui/`: menus and dialogs, shown through `PanelStack`
 - `src/profile/`: looks, keys, options, the high score and the saved run, kept in the browser
 - `src/audio/`: `Jukebox`, which loads and plays all music and sound
-- `src/art/`: pixel art, comics and lettering, drawn in code
+- `src/art/`: pixel art, the animated story and lettering, drawn in code
 - `src/config.ts`: screen size, drawing detail and simulation step. Positions are in units, and the camera enlarges them to the canvas (`useUnits`)
 
 ## Rules
@@ -25,6 +25,8 @@ Phaser, TypeScript and Vite, with Vitest for tests.
 - Third-party assets must be CC0. Record each one's source in `docs/assets.md`.
 - The enemy is the fictional Iron Legion. Never add real Nazi symbols, units or people.
 - Pushing to `main` on GitHub publishes the game, so push only when asked.
+- Branches, versions and releases follow `CONTRIBUTING.md`. Add what players will notice to `CHANGELOG.md`.
+- Saved runs, scores and settings from older versions must keep working.
 
 ## Agent skills
 

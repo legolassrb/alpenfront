@@ -11,11 +11,11 @@ Converted to OGG and M4A. All files are in `public/audio/`.
 | File | Original track | Used for | Source |
 | --- | --- | --- | --- |
 | `music-menu` | Title Screen | Menus | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) |
-| `music-victory` | Ending | Victory | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) |
-| `music-castle` | Level 1 | Courtyard and gates | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) |
-| `music-keep` | Level 2 | Hallway and stairs | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) |
-| `music-boss` | Level 3 | Throne room | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) |
-| `music-path` | 1. Stage 1 | Mountain path | [4 Chiptunes (Adventure)](https://opengameart.org/content/4-chiptunes-adventure) |
+| `music-victory` | Ending | Victory story | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) |
+| `music-castle` | Level 1 | Courtyard, gates, armory and ramparts | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) |
+| `music-keep` | Level 2 | Cellars, hallway, library, stairs and clock tower | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) |
+| `music-boss` | Level 3 | Throne room and story | [5 Chiptunes (Action)](https://opengameart.org/content/5-chiptunes-action) |
+| `music-path` | 1. Stage 1 | Mountain path and story | [4 Chiptunes (Adventure)](https://opengameart.org/content/4-chiptunes-adventure) |
 
 
 ## Sound effects

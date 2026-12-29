@@ -1,4 +1,4 @@
-import { CASTLE } from "../sim/castle";
+import { CASTLE, type StageId } from "../sim/castle";
 import { isGunId, type GunId } from "../sim/guns";
 import { isTally } from "../sim/score";
 import { isUpgradeId, type Loadout, type UpgradeId } from "../sim/upgrades";
@@ -28,6 +28,9 @@ export const MOST_SCORES = 10;
 export type KeyValueStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 const PREFIX = "alpenfront.";
+
+/** The castle's stages back when runs were saved with a stage's number instead of its name. */
+const FORMER_STAGES: StageId[] = ["path", "courtyard", "gates", "hallway", "stairs", "throne"];
 
 /** Volumes go from 0, which is off, to this. */
 export const MAX_VOLUME = 10;
@@ -108,12 +111,13 @@ export class Profile {
   }
 
   get run(): SavedRun | undefined {
-    const run = this.read("run", isSavedRun);
+    const run = this.read("run", isStoredRun);
     // Older runs were saved without stages, which put them on the opening, or without guns and upgrades.
-    return run && { ...run, stage: run.stage ?? 0, gun: run.gun ?? "rifle", upgrades: run.upgrades ?? [] };
+    return run && { ...run, stage: positionOf(run.stage), gun: run.gun ?? "rifle", upgrades: run.upgrades ?? [] };
   }
+  /** Saved with the stage's name, so that the run stays in the right place when stages are added. */
   set run(run: SavedRun | undefined) {
-    if (run) this.write("run", run);
+    if (run) this.write("run", { ...run, stage: CASTLE[run.stage]?.id });
     else this.attempt(() => this.store.removeItem(PREFIX + "run"));
   }
 
@@ -158,15 +162,21 @@ function isScoreList(value: unknown): value is ScoreEntry[] {
 }
 
 type Later = "stage" | "gun" | "upgrades";
-type StoredRun = Omit<SavedRun, Later> & Partial<Pick<SavedRun, Later>>;
+type StoredRun = Omit<SavedRun, Later> & Partial<Omit<Pick<SavedRun, Later>, "stage">> & { stage?: StageId | number };
+
+/** Where a stored stage is in the castle, or -1 if there is no such stage. */
+function positionOf(stage: unknown = "path"): number {
+  const id = typeof stage === "number" ? FORMER_STAGES[stage] : stage;
+  return CASTLE.findIndex((place) => place.id === id);
+}
 
 const isUpgradeList = (value: unknown) =>
   value === undefined || (Array.isArray(value) && value.every(isUpgradeId) && new Set(value).size === value.length);
 
-function isSavedRun(value: unknown): value is StoredRun {
+function isStoredRun(value: unknown): value is StoredRun {
   if (typeof value !== "object" || value === null) return false;
   const { look, stage, progress, gun, upgrades, offer } = value as Record<string, unknown>;
-  if (stage !== undefined && !CASTLE[stage as number]) return false;
+  if (positionOf(stage) === -1) return false;
   if ((gun !== undefined && !isGunId(gun)) || !isUpgradeList(upgrades) || !isUpgradeList(offer)) return false;
   if (!isLook(look) || typeof progress !== "object" || progress === null) return false;
   const { checkpoint, lives, score, tally, total } = progress as Record<string, unknown>;

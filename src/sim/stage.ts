@@ -41,6 +41,8 @@ export interface Stage {
   commander?: number;
   /** Multiplies the health of soldiers, who get tougher deeper in the castle. */
   toughness?: number;
+  /** Multiplies the damage of everything that hits the hero. */
+  fierceness?: number;
 }
 
 /** The usual height of the ground. Hills and dips move a little away from it. */

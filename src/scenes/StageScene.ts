@@ -29,7 +29,7 @@ import { ControlsPanel, drawBox, drawCentered, GOLD, MenuPanel, WHITE } from "..
 import { PanelStack } from "../ui/PanelStack";
 import { drawStory, formatScore } from "../ui/score";
 import { ScreenLayer, useUnits } from "../ui/ScreenLayer";
-import type { ComicData } from "./ComicScene";
+import type { StoryData } from "./StoryScene";
 import type { RunResult } from "./ResultsScene";
 
 /** A long pause between frames, such as a hidden tab, must not fast-forward the game. */
@@ -46,8 +46,13 @@ const MUSIC: Record<StageId, Music> = {
   path: "path",
   courtyard: "castle",
   gates: "castle",
+  cellars: "keep",
   hallway: "keep",
+  armory: "castle",
+  library: "keep",
   stairs: "keep",
+  ramparts: "castle",
+  clockTower: "keep",
   throne: "boss",
 };
 
@@ -114,7 +119,7 @@ export class StageScene extends Phaser.Scene {
 
     this.scenery = id === "path" ? createPathScenery(this, stage) : createCastleScenery(this, id, stage);
     this.birds = new Birds(this, this.scenery.perches);
-    this.weather = new Weather(this, this.scenery.chimneys);
+    this.weather = new Weather(this, this.scenery.chimneys, this.scenery.storm);
     this.view = new WorldView(this, this.world, {
       look: run.look,
       outdoors: this.scenery.outdoors,
@@ -184,8 +189,8 @@ export class StageScene extends Phaser.Scene {
   private showEnding(result: RunResult): void {
     const { look, gun } = this.run;
     const story = result.won ? "victory" : "defeat";
-    const ending: ComicData = { story, look, gun, next: { scene: "results", data: result } };
-    this.scene.start("comic", ending);
+    const ending: StoryData = { story, look, gun, next: { scene: "results", data: result } };
+    this.scene.start("story", ending);
   }
 
   private showImpacts(): void {
@@ -236,9 +241,17 @@ export class StageScene extends Phaser.Scene {
     this.scale.on("resize", redraw);
     this.game.events.on("blur", releaseKeys);
     this.events.once("shutdown", () => {
+      this.forgetPictures();
       this.scale.off("resize", redraw);
       this.game.events.off("blur", releaseKeys);
     });
+  }
+
+  /** Drops the wide pictures that only this stage uses. All ten stages together would fill the graphics memory. */
+  private forgetPictures(): void {
+    for (const key of this.textures.getTextureKeys()) {
+      if (key.startsWith(`${this.current.id}-`)) this.textures.remove(key);
+    }
   }
 
   private onKeyDown(event: KeyboardEvent): void {

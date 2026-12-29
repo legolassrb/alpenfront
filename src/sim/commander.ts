@@ -21,7 +21,7 @@ export interface Commander extends Target {
   hasStruck: boolean;
 }
 
-export const COMMANDER_HEALTH = 3600;
+export const COMMANDER_HEALTH = 7600;
 export const COMMANDER_HEIGHT = 62;
 export const COMMANDER_HALF_WIDTH = 18;
 export const COMMANDER_WARNING_SECONDS = 0.8;

@@ -11,7 +11,7 @@ import { GUN_IDS, GUNS, type Gun } from "../sim/guns";
 import { DIM, drawBox, drawCentered, GOLD, WHITE } from "../ui/panels";
 import { PANEL_DEPTH, PanelStack } from "../ui/PanelStack";
 import { useUnits } from "../ui/ScreenLayer";
-import type { ComicData } from "./ComicScene";
+import type { StoryData } from "./StoryScene";
 
 const PICTURE_SCALE = 4;
 const BOX_TOP = 36;
@@ -85,8 +85,8 @@ export class GunScene extends Phaser.Scene {
     else if (code === ENTER) {
       profile.gun = this.gun;
       const run = { look: profile.look, gun: this.gun, upgrades: [], stage: 0 };
-      const intro: ComicData = { ...run, story: "intro", next: { scene: "stage", data: run } };
-      this.scene.start("comic", intro);
+      const intro: StoryData = { ...run, story: "intro", next: { scene: "stage", data: run } };
+      this.scene.start("story", intro);
     }
   }
 

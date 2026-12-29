@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STEP_SECONDS } from "../config";
+import { hurtHero } from "./combat";
 import { GROUND_Y, type SoldierSpawn, type Stage } from "./stage";
 import { createWorld, stepWorld, type Impact, type Input, type World } from "./world";
 
@@ -130,5 +131,17 @@ describe("stairs", () => {
     const standing = worldWith({ ground: slope, soldiers: [{ x: 220 }] });
     play(standing, 2);
     expect(standing.hero.health).toBeLessThan(100);
+  });
+});
+
+describe("deeper in the castle", () => {
+  it("makes the same shot cost more health", () => {
+    const lost = (fierceness?: number) => {
+      const stage: Stage = { width: 1000, checkpoints: [40], ground: [{ x: 0, y: 188 }], ledges: [], soldiers: [], fierceness };
+      const world = createWorld(stage);
+      hurtHero(world, 0, 0, 20);
+      return 100 - world.hero.health;
+    };
+    expect(lost(2)).toBeGreaterThan(lost() * 1.6);
   });
 });

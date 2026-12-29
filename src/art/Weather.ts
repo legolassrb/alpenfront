@@ -15,6 +15,7 @@ export class Weather {
   constructor(
     scene: Phaser.Scene,
     private readonly chimneys: { x: number; y: number }[] = [],
+    private readonly storm = false,
   ) {
     this.smoke = scene.add.graphics();
     this.snow = scene.add.graphics().setScrollFactor(0).setDepth(SNOW_DEPTH);
@@ -22,14 +23,16 @@ export class Weather {
 
   draw(time: number, scrollX: number, width: number): void {
     const seconds = time / 1000;
+    const wind = this.storm ? 120 : 9;
     this.snow.clear();
-    for (let i = 0; i < FLAKES; i++) {
+    for (let i = 0; i < FLAKES * (this.storm ? 1.6 : 1); i++) {
       const near = i % 4 === 0;
       const fall = (near ? 34 : 18) + scatter(i) * 12;
       const y = (scatter(i + 200) * SCREEN_HEIGHT + seconds * fall) % SCREEN_HEIGHT;
-      const drift = Math.sin(seconds * 0.8 + i) * 5 - seconds * 9 - scrollX * (near ? 1 : 0.5);
+      const drift = Math.sin(seconds * 0.8 + i) * 5 - seconds * wind * (near ? 1.3 : 1) - scrollX * (near ? 1 : 0.5);
       const x = (((scatter(i + 400) * width + drift) % width) + width) % width;
       const size = near ? 0.85 : 0.5;
+      if (this.storm && near) this.snow.lineStyle(0.6, 0xffffff, 0.4).lineBetween(x, y, x + 7, y - 2);
       this.snow.fillStyle(0xffffff, near ? 0.85 : 0.6).fillCircle(snapToCanvas(x), snapToCanvas(y), size);
     }
     this.smoke.clear();

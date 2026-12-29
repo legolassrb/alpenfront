@@ -38,6 +38,8 @@ const PINE_VARIANTS = 3;
 export interface StageScenery {
   /** Whether snow falls and the hero leaves footprints. */
   outdoors: boolean;
+  /** Whether the snow drives past on a strong wind. */
+  storm?: boolean;
   sway: (time: number) => void;
   lamps: Lamp[];
   chimneys: { x: number; y: number }[];
@@ -45,10 +47,8 @@ export interface StageScenery {
 }
 
 export function createPathScenery(scene: Phaser.Scene, stage: Stage): StageScenery {
-  for (const { key, scroll, draw } of LAYERS) {
-    addPicture(scene, key, 0, 0, Math.ceil(MAX_SCREEN_WIDTH + stage.width * scroll), SCREEN_HEIGHT, draw, scroll);
-  }
-  const pines = addSwayingPines(scene, stage);
+  addLayers(scene, stage);
+  const sway = addSwayingPines(scene, stage);
 
   const crags = stage.ledges.map((ledge, index) => ({ ledge, index })).sort((a, b) => a.ledge.y - b.ledge.y);
   for (const { ledge, index } of crags) {
@@ -81,12 +81,7 @@ export function createPathScenery(scene: Phaser.Scene, stage: Stage): StageScene
 
   return {
     outdoors: true,
-    sway: (time) =>
-      pines.forEach(({ image, variant }, i) => {
-        const wind = Math.sin(time / 850 + i * 0.9) + 0.4 * Math.sin(time / 310 + i);
-        const frame = Math.min(PINE_FRAMES - 1, Math.max(0, Math.round(wind * 1.5) + 2));
-        image.setTexture(`pine-${variant}-${frame}`);
-      }),
+    sway,
     lamps: [
       ...cabins.map(({ x, top }): Lamp => ({ x: x + 54, y: top + 48, color: 0xffa040, size: "large" })),
       ...lanterns.map(({ x, top }): Lamp => ({ x: x + 11, y: top + 13, color: 0xffb050, size: "large" })),
@@ -100,7 +95,8 @@ export function createPathScenery(scene: Phaser.Scene, stage: Stage): StageScene
   };
 }
 
-function addSwayingPines(scene: Phaser.Scene, stage: Stage): { image: Phaser.GameObjects.Image; variant: number }[] {
+/** Adds the nearest row of pines, and returns how to move them in the wind. */
+function addSwayingPines(scene: Phaser.Scene, stage: Stage): (time: number) => void {
   const width = 70;
   for (let variant = 0; variant < PINE_VARIANTS; variant++) {
     for (let frame = 0; frame < PINE_FRAMES; frame++) {
@@ -113,18 +109,56 @@ function addSwayingPines(scene: Phaser.Scene, stage: Stage): { image: Phaser.Gam
     }
   }
   const count = Math.ceil((MAX_SCREEN_WIDTH + stage.width * PINE_SCROLL) / PINE_SPACING);
-  return Array.from({ length: count }, (_, i) => {
+  const pines = Array.from({ length: count }, (_, i) => {
     const variant = Math.floor(scatter(i + 12) * PINE_VARIANTS);
     const x = Math.round(i * PINE_SPACING + scatter(i + 40) * 44);
     const image = addImage(scene, x, GROUND_Y + 8, `pine-${variant}-2`).setOrigin(0.5, 1).setScrollFactor(PINE_SCROLL, 1);
     return { image, variant };
   });
+  return (time) =>
+    pines.forEach(({ image, variant }, i) => {
+      const wind = Math.sin(time / 850 + i * 0.9) + 0.4 * Math.sin(time / 310 + i);
+      const frame = Math.min(PINE_FRAMES - 1, Math.max(0, Math.round(wind * 1.5) + 2));
+      image.setTexture(`pine-${variant}-${frame}`);
+    });
 }
 
-/** The valley in one picture, from the sky to the snow at the hero's feet, with the castle right of the middle. */
-export function drawValley(pixels: Pixels, hasCastle = true): void {
-  for (const { key, draw } of LAYERS) if (hasCastle || key !== "castle-hills") draw(pixels);
-  drawGround(pixels, () => GROUND_Y);
+export interface ValleyParts {
+  /** The castle stands on the far hills, or near behind the trees. */
+  castle?: "far" | "near";
+  cabins?: number[];
+  lanterns?: number[];
+}
+
+/** The valley on level ground, for the story. The far layers are the mountain path's own pictures. */
+export function addValley(
+  scene: Phaser.Scene,
+  stage: Stage,
+  { castle = "far", cabins = [], lanterns = [] }: ValleyParts,
+): Pick<StageScenery, "sway" | "lamps" | "chimneys"> {
+  addLayers(scene, stage, castle === "far");
+  if (castle === "near") {
+    addPicture(scene, "story-near-castle", 300, 20, 190, 190, (p) => drawCastle(p, 14, 160, 1.6), 0.3);
+  }
+  const sway = addSwayingPines(scene, stage);
+  for (const x of cabins) addPicture(scene, "cabin", x, GROUND_Y - 65, 84, 68, drawCabin);
+  for (const x of lanterns) addPicture(scene, "lantern", x, GROUND_Y - 45, 16, 48, drawLantern);
+  addPicture(scene, "story-ground", 0, 0, 1300, SCREEN_HEIGHT + 20, (p) => drawGround(p, () => GROUND_Y));
+  return {
+    sway,
+    lamps: [
+      ...cabins.map((x): Lamp => ({ x: x + 54, y: GROUND_Y - 17, color: 0xffa040, size: "large" })),
+      ...lanterns.map((x): Lamp => ({ x: x + 11, y: GROUND_Y - 32, color: 0xffb050, size: "large" })),
+    ],
+    chimneys: cabins.map((x) => ({ x: x + 63, y: GROUND_Y - 62 })),
+  };
+}
+
+function addLayers(scene: Phaser.Scene, stage: Stage, castle = true): void {
+  for (const { key, scroll, draw } of LAYERS) {
+    if (!castle && key === "castle-hills") continue;
+    addPicture(scene, key, 0, 0, Math.ceil(MAX_SCREEN_WIDTH + stage.width * scroll), SCREEN_HEIGHT, draw, scroll);
+  }
 }
 
 /** The same mountains without the castle, for looking the other way. */
@@ -243,13 +277,13 @@ export function addPicture(
   scroll = 1,
   depth = 0,
   scrollY = 1,
-): void {
+): Phaser.GameObjects.Image {
   if (!scene.textures.exists(key)) {
     const pixels = new Pixels(width, height);
     draw(pixels);
     pixels.addTo(scene.textures, key);
   }
-  addImage(scene, Math.round(x), Math.round(y), key).setOrigin(0).setScrollFactor(scroll, scrollY).setDepth(depth);
+  return addImage(scene, Math.round(x), Math.round(y), key).setOrigin(0).setScrollFactor(scroll, scrollY).setDepth(depth);
 }
 
 /** Order in which neighboring pixels change color, which gives gradients their woven, retro look. */

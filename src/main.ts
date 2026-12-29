@@ -2,7 +2,7 @@ import * as Phaser from "phaser";
 import { SCREEN_HEIGHT, screenWidthFor, ZOOM } from "./config";
 import { Jukebox } from "./audio/Jukebox";
 import { profile } from "./profile/current";
-import { ComicScene } from "./scenes/ComicScene";
+import { StoryScene } from "./scenes/StoryScene";
 import { GunScene } from "./scenes/GunScene";
 import { HeroScene } from "./scenes/HeroScene";
 import { ResultsScene } from "./scenes/ResultsScene";
@@ -19,7 +19,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   backgroundColor: "#0b0b1e",
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [Jukebox, TitleScene, HeroScene, GunScene, ComicScene, StageScene, UpgradeScene, ResultsScene],
+  scene: [Jukebox, TitleScene, HeroScene, GunScene, StoryScene, StageScene, UpgradeScene, ResultsScene],
 });
 
 game.events.once(Phaser.Core.Events.READY, () => {

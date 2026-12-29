@@ -7,7 +7,7 @@ import { MAX_SCREEN_WIDTH, snapToCanvas, viewWidth } from "../config";
 import { profile } from "../profile/current";
 import type { DemoPlace } from "../sim/demo";
 import { openOptions } from "../ui/options";
-import { ControlsPanel, drawCentered, GOLD, MenuPanel, WHITE, type MenuItem } from "../ui/panels";
+import { ControlsPanel, DIM, drawCentered, GOLD, MenuPanel, WHITE, type MenuItem } from "../ui/panels";
 import { PanelStack, type Panel } from "../ui/PanelStack";
 import { formatScore, ScoresPanel } from "../ui/score";
 import { useUnits } from "../ui/ScreenLayer";
@@ -165,7 +165,10 @@ export class TitleScene extends Phaser.Scene {
           x += text.length * 8;
         }
         ctx.globalAlpha = 1;
-        if (!this.isIntroPlaying) drawCentered(ctx, "ARROWS: MOVE    ENTER: SELECT", width, 214, WHITE, 1);
+        if (this.isIntroPlaying) return;
+        drawCentered(ctx, "ARROWS: MOVE    ENTER: SELECT", width, 214, WHITE, 1);
+        const version = `V${__VERSION__}`;
+        drawText(ctx, version, width - textWidth(version, 1) - 6, 214, DIM, 1);
       },
     };
   }

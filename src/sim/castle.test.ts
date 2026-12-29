@@ -17,8 +17,8 @@ function play(world: World, seconds: number, choose: (world: World, time: number
 const throne = CASTLE.at(-1)!.stage;
 
 describe("castle", () => {
-  it("leads from the path through five stages to the commander", () => {
-    expect(CASTLE.map(({ id }) => id)).toEqual(["path", "courtyard", "gates", "hallway", "stairs", "throne"]);
+  it("leads from the path through ten stages to the commander", () => {
+    expect(CASTLE.map(({ label }) => label)).toEqual(["OPENING", ...Array.from({ length: 10 }, (_, i) => `STAGE ${i + 1}`)]);
     expect(CASTLE.filter(({ stage }) => stage.commander !== undefined).map(({ id }) => id)).toEqual(["throne"]);
   });
 

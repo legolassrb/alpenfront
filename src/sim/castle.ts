@@ -2,7 +2,18 @@ import { COMMANDER_HEALTH } from "./commander";
 import type { GroundPoint, SoldierSpawn, Stage } from "./stage";
 import type { World } from "./world";
 
-export type StageId = "path" | "courtyard" | "gates" | "hallway" | "stairs" | "throne";
+export type StageId =
+  | "path"
+  | "courtyard"
+  | "gates"
+  | "cellars"
+  | "hallway"
+  | "armory"
+  | "library"
+  | "stairs"
+  | "ramparts"
+  | "clockTower"
+  | "throne";
 
 export interface CastleStage {
   id: StageId;
@@ -141,6 +152,53 @@ const BEFORE_THE_GATES: Stage = {
   ],
 };
 
+const CELLARS: Stage = {
+  toughness: 1.4,
+  width: 2000,
+  checkpoints: [40, 700, 1340],
+  ground: [
+    { x: 0, y: 182 },
+    { x: 240, y: 182 },
+    { x: 330, y: 194 },
+    { x: 560, y: 194 },
+    { x: 640, y: 180 },
+    { x: 900, y: 180 },
+    { x: 990, y: 196 },
+    { x: 1240, y: 196 },
+    { x: 1320, y: 182 },
+    { x: 1560, y: 182 },
+    { x: 1640, y: 194 },
+    { x: 2000, y: 194 },
+  ],
+  ledges: [
+    { x: 390, y: 136, width: 110 },
+    { x: 830, y: 122, width: 90 },
+    { x: 1040, y: 138, width: 90 },
+    { x: 1150, y: 84, width: 100 },
+    { x: 1450, y: 124, width: 90 },
+    { x: 1690, y: 136, width: 110 },
+  ],
+  // Many hide among the casks until the hero has gone by.
+  soldiers: [
+    { x: 300 },
+    { x: 250, ambush: 420 },
+    { x: 450, ledge: 0, kind: "grenadier" },
+    { x: 590, kind: "shield" },
+    { x: 820 },
+    { x: 875, ledge: 1 },
+    { x: 780, ambush: 960 },
+    { x: 1060, kind: "shield" },
+    { x: 1200, ledge: 3, kind: "grenadier" },
+    { x: 1230 },
+    { x: 1495, ledge: 4 },
+    { x: 1540, kind: "shield" },
+    { x: 1420, ambush: 1600 },
+    { x: 1745, ledge: 5, kind: "grenadier" },
+    { x: 1780 },
+    { x: 1880, kind: "shield" },
+  ],
+};
+
 const HALLWAY: Stage = {
   toughness: 1.5,
   width: 2000,
@@ -171,6 +229,87 @@ const HALLWAY: Stage = {
   ],
 };
 
+const ARMORY: Stage = {
+  toughness: 1.6,
+  width: 2050,
+  checkpoints: [40, 740, 1400],
+  ground: [
+    { x: 0, y: 188 },
+    { x: 840, y: 188 },
+    { x: 900, y: 172 },
+    { x: 1260, y: 172 },
+    { x: 1320, y: 188 },
+    { x: 2050, y: 188 },
+  ],
+  ledges: [
+    { x: 250, y: 130, width: 90 },
+    { x: 500, y: 130, width: 90 },
+    { x: 610, y: 78, width: 90 },
+    { x: 960, y: 114, width: 100 },
+    { x: 1170, y: 114, width: 80 },
+    { x: 1590, y: 130, width: 100 },
+  ],
+  soldiers: [
+    { x: 295, ledge: 0 },
+    { x: 380, kind: "gunner" },
+    { x: 545, ledge: 1, kind: "grenadier" },
+    { x: 630, kind: "shield" },
+    { x: 655, ledge: 2 },
+    { x: 890, kind: "shield" },
+    { x: 1010, ledge: 3, kind: "grenadier" },
+    { x: 1080, kind: "gunner" },
+    { x: 1210, ledge: 4 },
+    { x: 1240, kind: "guard" },
+    { x: 1560, kind: "gunner" },
+    { x: 1640, ledge: 5, kind: "grenadier" },
+    { x: 1680, kind: "shield" },
+    { x: 1780, kind: "gunner" },
+    { x: 1980, kind: "guard" },
+  ],
+  gates: [
+    { x: 700, health: 420 },
+    { x: 1860, health: 620 },
+  ],
+};
+
+/** Bookcases to climb, with riflemen on the upper shelves. */
+const LIBRARY: Stage = {
+  toughness: 1.8,
+  fierceness: 1.1,
+  width: 2000,
+  checkpoints: [40, 680, 1330],
+  ground: [{ x: 0, y: 188 }],
+  ledges: [
+    { x: 220, y: 134, width: 90 },
+    { x: 330, y: 82, width: 100 },
+    { x: 520, y: 134, width: 90 },
+    { x: 800, y: 134, width: 90 },
+    { x: 910, y: 82, width: 110 },
+    { x: 1040, y: 134, width: 90 },
+    { x: 1420, y: 134, width: 90 },
+    { x: 1530, y: 82, width: 100 },
+    { x: 1650, y: 134, width: 90 },
+  ],
+  soldiers: [
+    { x: 290, kind: "shield" },
+    { x: 380, ledge: 1, kind: "grenadier" },
+    { x: 420 },
+    { x: 565, ledge: 2 },
+    { x: 500, ambush: 640, kind: "guard" },
+    { x: 845, ledge: 3 },
+    { x: 965, ledge: 4, kind: "grenadier" },
+    { x: 990, kind: "guard" },
+    { x: 1085, ledge: 5 },
+    { x: 1190, kind: "shield" },
+    { x: 1465, ledge: 6 },
+    { x: 1500, kind: "guard" },
+    { x: 1580, ledge: 7, kind: "grenadier" },
+    { x: 1540, ambush: 1700, kind: "shield" },
+    { x: 1695, ledge: 8 },
+    { x: 1820, kind: "guard" },
+  ],
+};
+
 /** Flights of stairs with a landing after each, climbing to the right. */
 const FLIGHT = { count: 8, landing: 110, run: 130, rise: 78 };
 const stairs = Array.from({ length: FLIGHT.count }, (_, flight): GroundPoint[] => {
@@ -189,7 +328,8 @@ const balcony = (flight: number) => ({ x: landing(flight) - 40, y: landingY(flig
 const fromBelow = (flight: number): SoldierSpawn => ({ x: landing(flight), ambush: landing(flight) + 150 });
 
 const STAIRS: Stage = {
-  toughness: 1.7,
+  toughness: 2.2,
+  fierceness: 1.25,
   width: 2150,
   checkpoints: [40, landing(2), landing(5)],
   ground: [{ x: 0, y: 188 }, ...stairs],
@@ -212,6 +352,98 @@ const STAIRS: Stage = {
   ],
 };
 
+const RAMPARTS: Stage = {
+  toughness: 3.1,
+  fierceness: 1.45,
+  width: 2100,
+  checkpoints: [40, 740, 1420],
+  ground: [
+    { x: 0, y: 190 },
+    { x: 300, y: 190 },
+    { x: 350, y: 174 },
+    { x: 620, y: 174 },
+    { x: 670, y: 190 },
+    { x: 960, y: 190 },
+    { x: 1010, y: 172 },
+    { x: 1300, y: 172 },
+    { x: 1350, y: 188 },
+    { x: 1620, y: 188 },
+    { x: 1670, y: 172 },
+    { x: 2100, y: 172 },
+  ],
+  ledges: [
+    { x: 420, y: 116, width: 100 },
+    { x: 860, y: 132, width: 90 },
+    { x: 1080, y: 114, width: 90 },
+    { x: 1190, y: 62, width: 90 },
+    { x: 1500, y: 130, width: 90 },
+    { x: 1760, y: 114, width: 100 },
+  ],
+  soldiers: [
+    { x: 290, kind: "grenadier" },
+    { x: 400, kind: "shield" },
+    { x: 470, ledge: 0, kind: "grenadier" },
+    { x: 580, kind: "gunner" },
+    { x: 830, kind: "guard" },
+    { x: 905, ledge: 1, kind: "grenadier" },
+    { x: 940, kind: "shield" },
+    { x: 1125, ledge: 2 },
+    { x: 1235, ledge: 3, kind: "grenadier" },
+    { x: 1250, kind: "gunner" },
+    { x: 1545, ledge: 4 },
+    { x: 1590, kind: "guard" },
+    { x: 1700, kind: "grenadier" },
+    { x: 1810, ledge: 5, kind: "grenadier" },
+    { x: 1840, kind: "gunner" },
+    { x: 1960, kind: "guard" },
+  ],
+};
+
+/** Long ramps between broad floors, climbing past the machinery. */
+const RAMP = { count: 5, floor: 230, run: 170, rise: 62 };
+const ramps = Array.from({ length: RAMP.count }, (_, ramp): GroundPoint[] => {
+  const x = 240 + ramp * (RAMP.run + RAMP.floor);
+  const y = 188 - ramp * RAMP.rise;
+  return [
+    { x, y },
+    { x: x + RAMP.run, y: y - RAMP.rise },
+  ];
+}).flat();
+/** Where the floor above a ramp begins, counted from 0. */
+const floorX = (ramp: number) => 240 + ramp * (RAMP.run + RAMP.floor) + RAMP.run;
+const platform = (ramp: number, from: number, width: number) => ({
+  x: floorX(ramp) + from,
+  y: 188 - (ramp + 1) * RAMP.rise - 56,
+  width,
+});
+
+const CLOCK_TOWER: Stage = {
+  toughness: 3.9,
+  fierceness: 1.6,
+  width: 2280,
+  checkpoints: [40, floorX(1) + 40, floorX(3) + 40],
+  ground: [{ x: 0, y: 188 }, ...ramps],
+  ledges: [platform(0, 90, 90), platform(1, 130, 90), platform(2, 40, 100), platform(3, 130, 90), platform(4, 60, 100)],
+  soldiers: [
+    { x: 300, kind: "shield" },
+    { x: floorX(0) + 60, kind: "guard" },
+    { x: floorX(0) + 135, ledge: 0, kind: "grenadier" },
+    { x: floorX(0) + 200, kind: "gunner" },
+    { x: floorX(1) + 150, kind: "guard" },
+    { x: floorX(1) + 175, ledge: 1 },
+    { x: floorX(2) + 30, kind: "shield" },
+    { x: floorX(2) + 90, ledge: 2, kind: "grenadier" },
+    { x: floorX(2) + 170, kind: "guard" },
+    { x: floorX(2) + 60, ambush: floorX(2) + 220 },
+    { x: floorX(2) + 215, kind: "gunner" },
+    { x: floorX(3) + 175, ledge: 3, kind: "grenadier" },
+    { x: floorX(3) + 200, kind: "guard" },
+    { x: floorX(4) + 60, kind: "shield" },
+    { x: floorX(4) + 110, ledge: 4, kind: "grenadier" },
+    { x: floorX(4) + 170, kind: "guard" },
+  ],
+};
+
 const THRONE_ROOM: Stage = {
   width: 640,
   checkpoints: [40],
@@ -224,14 +456,19 @@ const THRONE_ROOM: Stage = {
   commander: 520,
 };
 
-/** The whole castle in order: the opening, then the five stages. */
+/** The whole castle in order: the opening, then the ten stages. */
 export const CASTLE: CastleStage[] = [
   { id: "path", label: "OPENING", title: "THE MOUNTAIN PATH", stage: MOUNTAIN_PATH },
   { id: "courtyard", label: "STAGE 1", title: "THE COURTYARD", stage: COURTYARD },
   { id: "gates", label: "STAGE 2", title: "BEFORE THE GATES", stage: BEFORE_THE_GATES },
-  { id: "hallway", label: "STAGE 3", title: "THE HALLWAY", stage: HALLWAY },
-  { id: "stairs", label: "STAGE 4", title: "THE STAIRS", stage: STAIRS },
-  { id: "throne", label: "STAGE 5", title: "THE THRONE ROOM", stage: THRONE_ROOM },
+  { id: "cellars", label: "STAGE 3", title: "THE CELLARS", stage: CELLARS },
+  { id: "hallway", label: "STAGE 4", title: "THE HALLWAY", stage: HALLWAY },
+  { id: "armory", label: "STAGE 5", title: "THE ARMORY", stage: ARMORY },
+  { id: "library", label: "STAGE 6", title: "THE LIBRARY", stage: LIBRARY },
+  { id: "stairs", label: "STAGE 7", title: "THE STAIRS", stage: STAIRS },
+  { id: "ramparts", label: "STAGE 8", title: "THE RAMPARTS", stage: RAMPARTS },
+  { id: "clockTower", label: "STAGE 9", title: "THE CLOCK TOWER", stage: CLOCK_TOWER },
+  { id: "throne", label: "STAGE 10", title: "THE THRONE ROOM", stage: THRONE_ROOM },
 ];
 
 /** How much of the castle is behind the hero, from 0 to 1. Every stage counts the same, and so does the commander. */

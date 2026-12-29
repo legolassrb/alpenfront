@@ -2,27 +2,30 @@ import type * as Phaser from "phaser";
 import { MAX_SCREEN_WIDTH, SCREEN_HEIGHT } from "../config";
 import type { StageId } from "../sim/castle";
 import { GROUND_Y, groundAt, type Stage } from "../sim/stage";
+import { addMountains, addSky, addRampart, NIGHT_PEAKS } from "./castleNight";
+import {
+  addArmory,
+  addCellars,
+  addClockTower,
+  addLibrary,
+  addRamparts,
+  drawBell,
+  drawBooks,
+  drawBookcase,
+  drawCannon,
+  drawCasks,
+  drawDesk,
+  drawGlobe,
+  drawWeaponRack,
+  type Animate,
+} from "./castleRooms";
 import type { Lamp } from "./Lights";
 import { FINE, INK, mix, noise, Pixels, ramp, scatter, snap, type Color } from "./pixels";
-import { addPicture, dither, drawBarrels, drawMountains, type MountainStyle, type StageScenery } from "./scenery";
+import { addPicture, drawBarrels, type StageScenery } from "./scenery";
+import { brick, darker, drawBanner, drawInnerWall, drawNightWindow, drawPaneling, stone, type Stone } from "./stonework";
 
 type CastleStageId = Exclude<StageId, "path">;
 type Surface = (x: number) => number;
-
-/** Colors of a stone wall or floor. */
-interface Stone {
-  light: Color;
-  base: Color;
-  dark: Color;
-  joint: Color;
-}
-
-const stone = (base: Color): Stone => ({
-  light: mix(base, 0xffe2b0, 0.22),
-  base,
-  dark: mix(base, 0x1a1238, 0.24),
-  joint: mix(base, 0x120d2a, 0.52),
-});
 
 /** What sets one stage's look apart from the next. */
 interface Setting {
@@ -30,8 +33,11 @@ interface Setting {
   floor: Stone;
   /** Lies on top of the floor: snow or a carpet. */
   cover?: "snow" | "carpet";
-  ledge: "scaffold" | "block" | "balcony";
-  backdrop: (scene: Phaser.Scene, stage: Stage) => void;
+  ledge: "scaffold" | "block" | "balcony" | "bookcase";
+  /** Whether snow drives past on a strong wind. */
+  storm?: boolean;
+  /** Draws what is behind the fight, and returns how to move it, if anything moves. */
+  backdrop: (scene: Phaser.Scene, stage: Stage) => Animate | void;
   props: (props: Props) => void;
 }
 
@@ -63,6 +69,16 @@ const SETTINGS: Record<CastleStageId, Setting> = {
       for (const x of [30, 640, 1500]) add("barrels", x, 34, 32, drawBarrels);
     },
   },
+  cellars: {
+    outdoors: false,
+    floor: stone(0x6a5560),
+    ledge: "scaffold",
+    backdrop: addCellars,
+    props: ({ add, torch }) => {
+      for (const x of [120, 520, 790, 1010, 1270, 1650, 1930]) torch(x);
+      for (const x of [30, 270, 590, 720, 1190, 1370, 1570, 1850]) add("casks", x, 54, 44, drawCasks);
+    },
+  },
   hallway: {
     outdoors: false,
     floor: stone(0x6f6488),
@@ -73,6 +89,33 @@ const SETTINGS: Record<CastleStageId, Setting> = {
       for (let x = 170; x < 2000; x += 300) chandelier(x);
       for (const x of [80, 480, 700, 1040, 1350, 1580, 1860]) add("armor", x, 26, 54, drawArmor);
       for (const x of [230, 640, 1150, 1390, 1760]) candles(x);
+    },
+  },
+  armory: {
+    outdoors: false,
+    floor: stone(0x5e6078),
+    ledge: "scaffold",
+    backdrop: addArmory,
+    props: ({ add, brazier, torch }) => {
+      for (const x of [60, 440, 900, 1300, 1530, 1930]) brazier(x);
+      for (const x of [200, 780, 1120, 1720]) torch(x);
+      for (const x of [110, 560, 820, 1380, 1760]) add("cannon", x, 58, 34, drawCannon);
+      for (const x of [340, 1030, 1470, 1960]) add("weapon-rack", x, 46, 46, drawWeaponRack);
+      for (const x of [180, 1280, 1820]) add("armor", x, 26, 54, drawArmor);
+    },
+  },
+  library: {
+    outdoors: false,
+    floor: stone(0x7a5a56),
+    cover: "carpet",
+    ledge: "bookcase",
+    backdrop: addLibrary,
+    props: ({ add, candles, chandelier }) => {
+      for (const x of [150, 470, 740, 1200, 1390, 1840]) candles(x);
+      for (const x of [700, 1300, 1860]) chandelier(x);
+      for (const x of [90, 650, 1270, 1900]) add("globe", x, 32, 44, drawGlobe);
+      for (const x of [440, 1150, 1770]) add("desk", x, 62, 34, drawDesk);
+      for (const x of [180, 640, 760, 1240, 1360, 1960]) add("books", x, 26, 18, drawBooks);
     },
   },
   stairs: {
@@ -88,6 +131,34 @@ const SETTINGS: Record<CastleStageId, Setting> = {
       }
     },
   },
+  ramparts: {
+    outdoors: true,
+    storm: true,
+    floor: stone(0x5f658c),
+    cover: "snow",
+    ledge: "block",
+    backdrop: addRamparts,
+    props: ({ add, brazier, torch }) => {
+      for (const x of [70, 560, 700, 1030, 1390, 1700, 2040]) brazier(x);
+      for (const x of [240, 780, 1290, 1930]) torch(x);
+      for (const x of [130, 520, 1180, 1410, 1870]) add("cannon", x, 58, 34, drawCannon);
+      for (const x of [20, 740, 1330, 2000]) add("barrels", x, 34, 32, drawBarrels);
+    },
+  },
+  clockTower: {
+    outdoors: false,
+    floor: stone(0x73625e),
+    ledge: "scaffold",
+    backdrop: addClockTower,
+    props: ({ add, torch, stage }) => {
+      for (const landing of landings(stage)) {
+        torch(landing - 34);
+        torch(landing + 88);
+        add("bell", landing + 122, 42, 48, drawBell);
+      }
+      torch(120);
+    },
+  },
   throne: {
     outdoors: false,
     floor: stone(0x57486c),
@@ -101,11 +172,11 @@ const SETTINGS: Record<CastleStageId, Setting> = {
   },
 };
 
-/** Draws one of the five castle stages. */
+/** Draws one of the ten castle stages. */
 export function createCastleScenery(scene: Phaser.Scene, id: CastleStageId, stage: Stage): StageScenery {
   const setting = SETTINGS[id];
   const surface: Surface = (x) => groundAt(stage, x);
-  setting.backdrop(scene, stage);
+  const animate = setting.backdrop(scene, stage) ?? (() => {});
 
   const props = new Props(scene, stage);
   for (const { x } of stage.gates ?? []) {
@@ -124,7 +195,7 @@ export function createCastleScenery(scene: Phaser.Scene, id: CastleStageId, stag
   setting.props(props);
   addFloor(scene, id, stage, setting);
 
-  return { outdoors: setting.outdoors, sway: () => {}, lamps: props.lamps, chimneys: [], perches: [] };
+  return { outdoors: setting.outdoors, storm: setting.storm, sway: animate, lamps: props.lamps, chimneys: [], perches: [] };
 }
 
 /** Places objects on the ground and collects the light they give. */
@@ -174,89 +245,6 @@ function landings({ ground, width }: Stage): number[] {
 
 // Backdrops
 
-const NIGHT_PEAKS: MountainStyle = {
-  spacing: 96,
-  top: 58,
-  variation: 44,
-  seed: 11,
-  rock: [0x3c4680, 0x272c5e, 0x1f2450],
-  snow: [0xa9bbec, 0x6473b4],
-  haze: 0x2c3269,
-};
-
-/** Craters as offsets from the middle of the moon, and their size. */
-const MOON_CRATERS = [[-5, -5, 3.6], [5, -8, 1.8], [6, 2, 2.8], [-3, 6, 2.2], [-10, 2, 1.6], [1, -1, 1.2], [4, 10, 1.6]] as const;
-
-function addSky(scene: Phaser.Scene, key: string, colors: Color[], moon: Color): void {
-  addPicture(scene, key, 0, 0, MAX_SCREEN_WIDTH, SCREEN_HEIGHT, (pixels) => {
-    const moonX = 236;
-    const moonY = 44;
-    for (let y = 0; y < pixels.height; y += FINE) {
-      for (let x = 0; x < pixels.width; x += FINE) {
-        const glow = Math.max(0, 1 - Math.hypot(x - moonX, y - moonY) / 74) * 1.6;
-        const level = Math.min((y / 190) * (colors.length - 1) + glow, colors.length - 1.01);
-        const step = Math.floor(level) + (level % 1 > dither(x, y) ? 1 : 0);
-        pixels.dot(x, y, colors[step] ?? INK);
-      }
-    }
-    for (let i = 0; i < 110; i++) {
-      pixels.dot(scatter(i + 7) * pixels.width, scatter(i + 170) * 110, i % 4 ? 0x7f8fd0 : 0xffffff);
-    }
-    for (let y = -15; y <= 15; y += FINE) {
-      const half = Math.sqrt(15.5 ** 2 - y * y);
-      for (let x = Math.ceil(-half); x <= half; x += FINE) {
-        const crater = MOON_CRATERS.some(([cx, cy, radius]) => Math.hypot(x - cx, y - cy) < radius);
-        pixels.dot(moonX + x, moonY + y, crater ? mix(moon, 0x6a78b8, 0.35) : moon);
-      }
-    }
-  }, 0);
-}
-
-/** A distant wall with towers, lit windows and snow on the battlements. */
-function addRampart(scene: Phaser.Scene, key: string, stage: Stage, scroll: number, top: number, wall: Stone): void {
-  const width = Math.ceil(MAX_SCREEN_WIDTH + stage.width * scroll);
-  addPicture(scene, key, 0, 0, width, SCREEN_HEIGHT, (pixels) => {
-    const block = (left: number, wide: number, from: number, seed: number) => {
-      for (let y = from; y < pixels.height; y += FINE) {
-        for (let x = 0; x < wide; x += FINE) {
-          const shade = wide < 90 && x > wide * 0.7;
-          pixels.dot(left + x, y, brick(x + seed, y - from, shade ? darker(wall) : wall, seed));
-        }
-      }
-      for (let x = -2; x < wide + 2; x += FINE) {
-        const isMerlon = Math.floor((x + 2) / 8) % 2 === 0;
-        if (isMerlon) pixels.rect(left + x, from - 8, 1, 8, wall.base);
-        pixels.rect(left + x, from - (isMerlon ? 10 : 2), 1, 3, 0xc3cff5);
-      }
-    };
-    block(0, width, top, 3);
-    for (let i = 0; i * 230 < width; i++) {
-      const left = 60 + i * 230 + scatter(i + 31) * 60;
-      const from = top - 34 - scatter(i + 51) * 22;
-      block(Math.round(left), 56, Math.round(from), i * 7);
-      for (let row = 0; row < 28; row += FINE) {
-        const half = 2 + row * 1.15;
-        for (let x = -half; x < half; x += FINE) {
-          const color = x < -half * 0.3 && row % 9 < 5 ? 0xc3cff5 : x < 0 ? 0x5e3a68 : 0x432a56;
-          pixels.dot(left + 28 + x, from - 36 + row, color);
-        }
-      }
-      for (const drop of [18, 52]) drawWindow(pixels, Math.round(left) + 24, Math.round(from) + drop);
-    }
-    for (let i = 0; i * 74 < width; i++) {
-      if (scatter(i + 77) > 0.45) drawWindow(pixels, 30 + i * 74, top + 26);
-    }
-  }, scroll);
-}
-
-function drawWindow(pixels: Pixels, x: number, y: number): void {
-  pixels.rect(x - 1, y - 1, 8, 13, INK);
-  pixels.rect(x, y, 6, 11, 0xf0a040);
-  pixels.rect(x + 1, y + 2, 4, 8, 0xffd980);
-  pixels.rect(x + 3, y, 1, 11, 0x6a3f3a);
-  pixels.rect(x, y + 5, 6, 1, 0x6a3f3a);
-}
-
 function addCourtyard(scene: Phaser.Scene, stage: Stage): void {
   addSky(scene, "courtyard-sky", [0x0b0d2b, 0x11163e, 0x192255, 0x25326e, 0x354688, 0x4a5f9f], 0xe9efff);
   addMountains(scene, "courtyard-peaks", stage, 0.1, NIGHT_PEAKS);
@@ -292,11 +280,6 @@ function addGateWalls(scene: Phaser.Scene, stage: Stage): void {
   }, scroll);
 }
 
-function addMountains(scene: Phaser.Scene, key: string, stage: Stage, scroll: number, style: MountainStyle): void {
-  const width = Math.ceil(MAX_SCREEN_WIDTH + stage.width * scroll);
-  addPicture(scene, key, 0, 0, width, SCREEN_HEIGHT, (pixels) => drawMountains(pixels, style), scroll);
-}
-
 function addHallway(scene: Phaser.Scene, stage: Stage): void {
   const wall = stone(0x574c74);
   const scroll = 0.7;
@@ -324,7 +307,7 @@ function addTower(scene: Phaser.Scene, stage: Stage): void {
   const width = Math.ceil(MAX_SCREEN_WIDTH + stage.width * scroll);
   const above = Math.ceil(climb * scroll) + 20;
   const wall = stone(0x39365e);
-  addPicture(scene, "tower-wall", 0, -above, width, SCREEN_HEIGHT + above, (pixels) => {
+  addPicture(scene, "stairs-wall", 0, -above, width, SCREEN_HEIGHT + above, (pixels) => {
     drawInnerWall(pixels, wall);
     const rise = climb / stage.width;
     for (let i = 0; i * 120 < width; i++) {
@@ -350,52 +333,6 @@ export function drawThroneRoom(pixels: Pixels): void {
   for (const x of [100, 206, 300, 410]) drawBanner(pixels, x, 26, 84);
   drawPaneling(pixels, 152);
   drawThrone(pixels, 540, GROUND_Y);
-}
-
-// Stonework
-
-function darker({ light, base, dark, joint }: Stone): Stone {
-  const shade = (color: Color) => mix(color, 0x120d2a, 0.3);
-  return { light: shade(light), base: shade(base), dark: shade(dark), joint: shade(joint) };
-}
-
-/** The color of a wall at one spot: staggered blocks with a lit upper edge and a dark joint. */
-function brick(x: number, y: number, { light, base, dark, joint }: Stone, seed = 0): Color {
-  const row = Math.floor(y / 9);
-  const shifted = x + (row % 2) * 9 + Math.floor(scatter(row + seed) * 4);
-  const column = Math.floor(shifted / 18);
-  const within = ((shifted % 18) + 18) % 18;
-  const down = ((y % 9) + 9) % 9;
-  if (within < 0.75 || down < 0.75) return joint;
-  const tone = scatter(column * 31 + row * 57 + seed);
-  if (down < 2) return tone > 0.3 ? light : base;
-  if (scatter(x * 13 + y * 71) > 0.97) return dark;
-  return tone > 0.72 ? dark : tone < 0.12 ? mix(base, light, 0.5) : base;
-}
-
-/** An indoor wall that grows darker toward the ceiling. */
-function drawInnerWall(pixels: Pixels, wall: Stone): void {
-  const shaded = darker(wall);
-  const depths = darker(shaded);
-  for (let y = 0; y < pixels.height; y += FINE) {
-    for (let x = 0; x < pixels.width; x += FINE) {
-      const gloom = 1.7 - y / 70 + noise(x / 60) * 0.5;
-      const level = gloom > 1 + dither(x, y) ? depths : gloom > dither(x, y) ? shaded : wall;
-      pixels.dot(x, y, brick(x, y, level));
-    }
-  }
-}
-
-function drawPaneling(pixels: Pixels, top: number): void {
-  const wood = ramp(0x5d3b3a);
-  pixels.rect(0, top, pixels.width, pixels.height - top, wood.dark);
-  pixels.rect(0, top, pixels.width, 2, wood.shine);
-  pixels.rect(0, top + 2, pixels.width, 2, wood.base);
-  for (let x = 0; x < pixels.width; x += 26) {
-    pixels.rect(x + 3, top + 8, 20, 30, wood.deep);
-    pixels.rect(x + 4, top + 9, 18, 28, wood.base);
-    pixels.rect(x + 5, top + 10, 17, 27, wood.dark);
-  }
 }
 
 function drawPillar(pixels: Pixels): void {
@@ -441,41 +378,6 @@ function drawStainedGlass(pixels: Pixels, x: number, y: number, width: number, h
   pixels.rect(x - 4, y + height + 2, width + 8, 3, 0x8d80aa);
 }
 
-function drawNightWindow(pixels: Pixels, x: number, y: number): void {
-  for (let row = -2; row < 40; row += FINE) {
-    const half = row < 10 ? Math.sqrt(Math.max(0, 100 - (10 - row) ** 2)) : 10;
-    for (let column = -half - 2; column <= half + 2; column += FINE) {
-      const inside = Math.abs(column) <= half && row >= 0 && row < 38;
-      const color = !inside ? 0x8d80aa : scatter(row * 40 + column + x) > 0.96 ? 0xffffff : row > 28 ? 0x4a5f9f : 0x25326e;
-      pixels.dot(x + column, y + row, inside && (Math.round(column) === 0 || row === 18) ? INK : color);
-    }
-  }
-  pixels.rect(x - 13, y + 38, 26, 3, 0xc3cff5);
-}
-
-/** The Iron Legion's banner: a gold anvil beneath a mountain, on teal. */
-export function drawBanner(pixels: Pixels, x: number, y: number, height: number): void {
-  const cloth = ramp(0x1f6a70);
-  const gold = 0xe9b84c;
-  pixels.rect(x - 3, y - 2, 26, 2, 0xc9923e);
-  for (let row = 0; row < height; row += FINE) {
-    for (let column = 0; column < 20; column += FINE) {
-      if (row > height - 9 && Math.abs(column - 9.5) < (row - height + 9) * 1.1) continue;
-      const fold = noise(column / 3.4 + x) - 0.5 + Math.sin(row / 11) * 0.12;
-      pixels.dot(x + column, y + row, fold > 0.14 ? cloth.light : fold < -0.12 ? cloth.dark : cloth.base);
-    }
-    if (row < height - 9) {
-      pixels.dot(x + 1, y + row, gold);
-      pixels.dot(x + 18, y + row, gold);
-    }
-  }
-  const top = y + Math.floor(height * 0.24);
-  for (let i = 0; i < 5; i++) pixels.rect(x + 9 - i, top + i, 2 + i * 2, 1, gold);
-  pixels.rect(x + 4, top + 7, 13, 3, gold);
-  pixels.rect(x + 8, top + 10, 5, 3, gold);
-  pixels.rect(x + 6, top + 13, 9, 2, gold);
-}
-
 function addFloor(scene: Phaser.Scene, id: string, stage: Stage, { floor, cover }: Setting): void {
   const lowest = Math.max(...stage.ground.map(({ y }) => y));
   const highest = Math.min(...stage.ground.map(({ y }) => y));
@@ -516,7 +418,9 @@ function drawFloor(pixels: Pixels, ground: Surface, floor: Stone, cover: Setting
 
 function drawLedge(pixels: Pixels, style: Setting["ledge"], floor: Stone, snowy: boolean): void {
   const { width, height } = pixels;
-  if (style === "scaffold") {
+  if (style === "bookcase") {
+    drawBookcase(pixels);
+  } else if (style === "scaffold") {
     const wood = ramp(0x7a5646);
     for (const x of [8, width - 13]) {
       pixels.rect(x - 1, 8, 7, height, INK);
