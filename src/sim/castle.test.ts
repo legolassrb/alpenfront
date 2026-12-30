@@ -54,11 +54,12 @@ describe("castle", () => {
     }
   });
 
-  it("carries the score into the next stage and makes up lost lives", () => {
+  it("carries the score into the next stage, which starts with full health", () => {
     const world = createWorld(CASTLE[0]!.stage);
-    world.lives = 1;
+    world.hero.health = 10;
     world.score = 900;
-    expect(progressInto(CASTLE[1]!.stage, world)).toMatchObject({ checkpoint: 40, lives: 3, score: 900 });
+    const progress = progressInto(CASTLE[1]!.stage, world);
+    expect(createWorld(CASTLE[1]!.stage, progress)).toMatchObject({ score: 900, hero: { x: 40, health: 100 } });
   });
 });
 

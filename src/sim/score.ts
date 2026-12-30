@@ -8,6 +8,7 @@ const TALLY_KEYS = [
   /** How many shots the enemies beaten would have taken if every one had hit. */
   "shotsNeeded",
   "damageTaken",
+  /** How often the hero fell. The name dates from when there were several lives, and saved runs still use it. */
   "livesLost",
   "seconds",
   "aimBonus",
@@ -22,8 +23,8 @@ export type Tally = Record<(typeof TALLY_KEYS)[number], number>;
 export const MOST_BONUS = 1000;
 /** Damage in one stage that uses up the health bonus. */
 const MOST_DAMAGE = 200;
-/** Lives lost in one stage that use up the lives bonus. */
-const MOST_LIVES = 2;
+/** Falls in one stage that use up the bonus for not needing a credit. */
+const MOST_FALLS = 2;
 /** A stage finished within the first time earns the whole speed bonus, and after the second none. */
 const FAST_SECONDS = 40;
 const SLOW_SECONDS = 120;
@@ -56,7 +57,7 @@ export function awardBonuses(tally: Tally): void {
   const points = (share: number) => Math.round(MOST_BONUS * beaten * Math.min(1, Math.max(0, share)));
   tally.aimBonus = points(shots > 0 ? shotsNeeded / shots : 1);
   tally.healthBonus = points(1 - damageTaken / MOST_DAMAGE);
-  tally.livesBonus = points(1 - livesLost / MOST_LIVES);
+  tally.livesBonus = points(1 - livesLost / MOST_FALLS);
   tally.speedBonus = points((SLOW_SECONDS - seconds) / (SLOW_SECONDS - FAST_SECONDS));
 }
 

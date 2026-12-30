@@ -147,10 +147,9 @@ export interface Impact {
   name?: string;
 }
 
-/** What a saved run needs: where the hero returns, and the lives and score held on getting there. */
+/** What a saved run needs: where the hero returns, and the score held on getting there. */
 export interface RunProgress {
   checkpoint: number;
-  lives: number;
   score: number;
   /** What was counted in this stage so far, and in the stages before it. Older saved runs have neither. */
   tally?: Tally;
@@ -162,7 +161,7 @@ export interface RunProgress {
 
 export interface World {
   stage: Stage;
-  /** With the last life lost, the game waits for the player to use a credit or give up. */
+  /** With no health left, the game waits for the player to use a credit or give up. */
   status: "playing" | "offeringCredit" | "gameOver" | "cleared";
   hero: Hero;
   soldiers: Soldier[];
@@ -179,7 +178,6 @@ export interface World {
   grenades: Grenade[];
   impacts: Impact[];
   attacks: AttackStart[];
-  lives: number;
   credits: number;
   score: number;
   tally: Tally;
@@ -212,7 +210,6 @@ const EXTRA_BULLET_ANGLE = 5;
 const CHECKPOINT_HEALTH = 50;
 
 const SAFE_SECONDS = 2;
-export const STARTING_LIVES = 3;
 export const STARTING_CREDITS = 3;
 /** How far in front of a gate the hero has to stop, which leaves room for the rifle. */
 const GATE_DISTANCE = 24;
@@ -263,7 +260,7 @@ export function createWorld(
   random: () => number = seededRandom(),
 ): World {
   const stats = statsFor(loadout);
-  const progress = saved ?? { checkpoint: stage.checkpoints[0] ?? 40, lives: STARTING_LIVES, score: 0 };
+  const progress = saved ?? { checkpoint: stage.checkpoints[0] ?? 40, score: 0 };
   const isAhead = ({ x }: { x: number }) => !saved || x > saved.checkpoint;
   const soldiers = createSoldiers(stage, isAhead);
   const crates = createCrates(stage, isAhead);
@@ -284,7 +281,6 @@ export function createWorld(
     grenades: [],
     impacts: [],
     attacks: [],
-    lives: progress.lives,
     credits: progress.credits ?? STARTING_CREDITS,
     score: progress.score,
     // Runs saved by older versions didn't count everything, so the rest is filled in.
@@ -301,11 +297,10 @@ export function createWorld(
   };
 }
 
-/** What the hero carries into the next stage. Lives lost on the way are made up again. */
+/** What the hero carries into the next stage. Every stage starts with full health. */
 export function progressInto(next: Stage, world: World): RunProgress {
   return {
     checkpoint: next.checkpoints[0] ?? 40,
-    lives: Math.max(world.lives, STARTING_LIVES),
     score: world.score,
     total: addTallies(world.total, world.tally),
     credits: world.credits,
@@ -347,21 +342,16 @@ function stepDeath(world: World, dt: number): void {
   world.hero.respawnTimer -= dt;
   fall(world.stage, world.hero, dt);
   if (world.hero.respawnTimer > 0) return;
-  if (world.lives === 0) {
-    world.status = world.credits > 0 ? "offeringCredit" : "gameOver";
-    return;
-  }
-  returnToCheckpoint(world);
+  world.status = world.credits > 0 ? "offeringCredit" : "gameOver";
 }
 
-/** Uses a credit to carry on from the latest checkpoint, with full lives and all upgrades. */
+/** Uses a credit to carry on from the latest checkpoint, with full health and all upgrades. */
 export function useCredit(world: World): void {
   if (world.status !== "offeringCredit") return;
   world.credits -= 1;
-  world.lives = STARTING_LIVES;
   world.status = "playing";
   // Saved at once, so that closing the game doesn't bring the credit back.
-  world.progress = { ...world.progress, lives: world.lives, credits: world.credits };
+  world.progress = { ...world.progress, credits: world.credits };
   returnToCheckpoint(world);
 }
 
@@ -429,8 +419,8 @@ function stepHero(world: World, input: Input, dt: number): void {
 
   for (const checkpoint of stage.checkpoints) {
     if (hero.x >= checkpoint && checkpoint > world.progress.checkpoint) {
-      const { lives, score, tally, total, credits, freed } = world;
-      world.progress = { checkpoint, lives, score, tally: { ...tally }, total, credits, freed };
+      const { score, tally, total, credits, freed } = world;
+      world.progress = { checkpoint, score, tally: { ...tally }, total, credits, freed };
       hero.health = Math.min(stats.maxHealth, hero.health + CHECKPOINT_HEALTH);
       // Bombs out of crates can exceed what the hero usually carries.
       world.bombs = Math.max(world.bombs, stats.bombs);

@@ -20,7 +20,7 @@ const run: SavedRun = {
   stage: 2,
   gun: "shotgun",
   upgrades: ["bombBelt", "sharpEye"],
-  progress: { checkpoint: 680, lives: 2, score: 400 },
+  progress: { checkpoint: 680, score: 400 },
 };
 
 describe("profile", () => {
@@ -68,10 +68,10 @@ describe("profile", () => {
 
   it("continues a run from 0.3.0, which counted no medals, prisoners or credits", () => {
     const { medals, medalsHidden, prisoners, ...older } = newTally({ enemies: 11, kills: 9, shots: 40 });
-    const progress = { ...run.progress, tally: older, total: older };
+    const progress = { ...run.progress, lives: 2, tally: older, total: older };
     const profile = new Profile(memoryStore({ "alpenfront.run": JSON.stringify({ ...run, stage: "gates", progress }) }));
     const world = createWorld(CASTLE[2]!.stage, profile.run!.progress);
-    expect(world).toMatchObject({ credits: 3, freed: [], lives: 2, tally: { kills: 9, medals: 0, medalsHidden: 2 } });
+    expect(world).toMatchObject({ credits: 3, freed: [], tally: { kills: 9, medals: 0, medalsHidden: 2 } });
     expect(Object.values(addTallies(world.total, world.tally)).every(Number.isFinite)).toBe(true);
   });
 

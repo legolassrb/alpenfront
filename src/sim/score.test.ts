@@ -46,7 +46,7 @@ describe("score", () => {
     expect(bonusOf(bonus({ kills: 0, shots: 0, shotsNeeded: 0 }))).toBe(0);
   });
 
-  it("counts shots, kills, damage, lives and time", () => {
+  it("counts shots, kills, damage, falls and time", () => {
     const world = createWorld(stage);
     step(world, { shoot: true }, 1);
     expect(world.tally).toMatchObject({ enemies: 1, kills: 1, shotsNeeded: 2 });

@@ -17,7 +17,7 @@ One part of a **Castle**: courtyard, gates, cellars, hallway, armory, library, s
 _Avoid_: Level, section, map
 
 **Checkpoint**:
-A place where the **Hero** returns after losing a life. The start of every **Stage** is one.
+A place where the **Hero** returns after using a **Credit**. The start of every **Stage** is one.
 
 **Run**:
 One attempt at the game, from choosing a **Gun** to game over or victory.
@@ -46,7 +46,7 @@ An improvement picked from three offers after the opening and each of the first 
 _Avoid_: Boon, perk, power-up
 
 **Health**:
-What hits take away, from the **Hero** or an enemy. The hero loses a life when none is left.
+What hits take away, from the **Hero** or an enemy. The run ends when the hero has none left, unless a **Credit** is used.
 _Avoid_: HP, energy
 
 **Critical hit**:
@@ -59,7 +59,7 @@ What the **Hero** uses instead of the **Gun** on anything within arm's reach.
 What the **Hero** throws, once an **Upgrade** allows it. The Legion throws grenades.
 
 **Credit**:
-A chance to carry on after losing the last life, as in an arcade.
+A chance to carry on after losing all **Health**, as in an arcade.
 _Avoid_: Continue (that resumes a **Saved run**)
 
 ## Opposition
@@ -99,7 +99,7 @@ _Avoid_: Hostage
 How much of the **Castle** is behind the hero, as a percentage. Every stage counts the same.
 
 **Bonus**:
-Points for a finished **Stage**, for aim, health, lives and speed. It shrinks with the share of enemies left behind.
+Points for a finished **Stage**, for aim, health, speed and using no **Credit**. It shrinks with the share of enemies left behind.
 
 **High score**:
 The best score of any finished **Run**, won or lost, shown on the landing screen. The ten best are listed under Scores.

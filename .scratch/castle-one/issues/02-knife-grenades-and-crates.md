@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] Shooting next to an enemy uses the knife
 - [x] The Bomb Belt upgrade gives 5 bombs at each checkpoint, shown on screen

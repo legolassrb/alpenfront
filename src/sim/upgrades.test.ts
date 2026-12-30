@@ -67,11 +67,11 @@ describe("health", () => {
     let hits = 0;
     let last = 100;
     play(world, 60, {}, () => {
-      if (world.lives === 3 && world.hero.health < last) hits += 1;
+      if (world.status === "playing" && !world.hero.dead && world.hero.health < last) hits += 1;
       last = world.hero.health;
     });
     expect(hits).toBeGreaterThanOrEqual(4);
-    expect(world.lives).toBeLessThan(3);
+    expect(world.status).toBe("offeringCredit");
   });
 
   it("makes slow attacks hurt more than fast ones", () => {
