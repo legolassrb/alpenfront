@@ -15,6 +15,7 @@ What changed for players, newest first. Versions are explained in [CONTRIBUTING.
 ### Changed
 
 - The opening and the first nine stages are about half as long again and laid out anew. Some climb, some lead down, some do both, and the hallway and the library run straight
+- Many more enemies: 300 soldiers in all, up from 144 in 0.3.0
 - More to see along the way: wagons, tents, hay, statues, wine racks, anvils, telescopes and spare gears
 - More checkpoints, and more time and damage allowed for the bonuses of a longer stage
 - Downhill shots level out, so that they reach enemies at the foot of the slope
