@@ -25,9 +25,11 @@ export const MOST_BONUS = 1000;
 const MOST_DAMAGE = 200;
 /** Falls in one stage that use up the bonus for not needing a credit. */
 const MOST_FALLS = 2;
-/** A stage finished within the first time earns the whole speed bonus, and after the second none. */
+/** An ordinary stage finished within the first time earns the whole speed bonus, and after the second none. */
 const FAST_SECONDS = 40;
 const SLOW_SECONDS = 120;
+/** The width those limits were set for. Wider stages allow more time and damage in proportion. */
+const ORDINARY_WIDTH = 2000;
 
 export function newTally(counts: Partial<Tally> = {}): Tally {
   return { ...(Object.fromEntries(TALLY_KEYS.map((key) => [key, 0])) as Tally), ...counts };
@@ -51,14 +53,15 @@ export function isTally(value: unknown): value is Tally {
  * Fills in the bonuses of a finished stage. Each one shrinks with the share of enemies left behind,
  * so that running past them doesn't pay.
  */
-export function awardBonuses(tally: Tally): void {
+export function awardBonuses(tally: Tally, stageWidth = ORDINARY_WIDTH): void {
   const { enemies, kills, shots, shotsNeeded, damageTaken, livesLost, seconds } = tally;
   const beaten = enemies > 0 ? Math.min(1, kills / enemies) : 0;
+  const allowance = Math.max(1, stageWidth / ORDINARY_WIDTH);
   const points = (share: number) => Math.round(MOST_BONUS * beaten * Math.min(1, Math.max(0, share)));
   tally.aimBonus = points(shots > 0 ? shotsNeeded / shots : 1);
-  tally.healthBonus = points(1 - damageTaken / MOST_DAMAGE);
+  tally.healthBonus = points(1 - damageTaken / (MOST_DAMAGE * allowance));
   tally.livesBonus = points(1 - livesLost / MOST_FALLS);
-  tally.speedBonus = points((SLOW_SECONDS - seconds) / (SLOW_SECONDS - FAST_SECONDS));
+  tally.speedBonus = points((SLOW_SECONDS - seconds / allowance) / (SLOW_SECONDS - FAST_SECONDS));
 }
 
 export function bonusOf({ aimBonus, healthBonus, livesBonus, speedBonus }: Tally): number {

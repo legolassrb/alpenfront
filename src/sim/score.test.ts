@@ -36,6 +36,10 @@ describe("score", () => {
     expect(bonus({ damageTaken: 50 })).toMatchObject({ aimBonus: 1000, healthBonus: 750 });
     expect(bonus({ livesLost: 1 })).toMatchObject({ livesBonus: 500 });
     expect(bonus({ seconds: 80 })).toMatchObject({ speedBonus: 500 });
+    // A stage half as long again allows half as much again.
+    const wide = newTally({ enemies: 1, kills: 1, seconds: 120, damageTaken: 150 });
+    awardBonuses(wide, 3000);
+    expect(wide).toMatchObject({ speedBonus: 500, healthBonus: 500 });
   });
 
   it("never goes below zero", () => {

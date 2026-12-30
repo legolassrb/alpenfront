@@ -194,6 +194,9 @@ export interface World {
 /** How far feet may drop in one step and still follow the ground downhill. */
 const SLOPE_REACH = 4;
 
+/** How far down a slope the hero looks when aiming. */
+const LOOK_DOWNHILL = [30, 60, 90, 110];
+
 const JUMP_SPEED = 325;
 const GRAVITY = 800;
 /** Letting go of jump early caps the remaining upward speed, which gives a short hop. */
@@ -260,11 +263,15 @@ export function createWorld(
   random: () => number = seededRandom(),
 ): World {
   const stats = statsFor(loadout);
-  const progress = saved ?? { checkpoint: stage.checkpoints[0] ?? 40, score: 0 };
-  const isAhead = ({ x }: { x: number }) => !saved || x > saved.checkpoint;
+  const start = stage.checkpoints[0] ?? 40;
+  // Checkpoints move when a stage is laid out anew. A run saved before that returns to the last one it had passed.
+  const checkpoint = stage.checkpoints.filter((x) => x <= (saved?.checkpoint ?? start)).at(-1) ?? start;
+  const progress: RunProgress = saved ? { ...saved, checkpoint } : { checkpoint, score: 0 };
+  const isAhead = ({ x }: { x: number }) => !saved || x > checkpoint;
   const soldiers = createSoldiers(stage, isAhead);
   const crates = createCrates(stage, isAhead);
-  const prisoners = createPrisoners(stage, isAhead);
+  const freed = progress.freed ?? [];
+  const prisoners = createPrisoners(stage, isAhead).filter(({ name }) => !freed.includes(name));
   const commander = createCommander(stage);
   return {
     stage,
@@ -276,7 +283,7 @@ export function createWorld(
     crates,
     pickups: [],
     prisoners,
-    freed: progress.freed ?? [],
+    freed,
     bullets: [],
     grenades: [],
     impacts: [],
@@ -325,7 +332,7 @@ export function stepWorld(world: World, input: Input, dt: number): void {
   stepFinds(world, dt);
   if (hasCleared(world)) {
     world.status = "cleared";
-    awardBonuses(world.tally);
+    awardBonuses(world.tally, world.stage.width);
     world.score += bonusOf(world.tally);
   }
 
@@ -492,7 +499,7 @@ function aimedShot({ stage, hero, stats }: World): { x: number; y: number; vx: n
   }
   if (hero.aim === "down") return { x: hero.x + hero.facing * 5, y: hero.y - 8, vx: 0, vy: speed };
   // On a slope the shot follows the ground, so that it doesn't strike the stairs ahead.
-  const slope = isOnGround(stage, hero) ? (groundAt(stage, hero.x + 4) - groundAt(stage, hero.x - 4)) / 8 : 0;
+  const slope = isOnGround(stage, hero) ? slopeOfShot(stage, hero) : 0;
   const muzzle = hero.facing * 18;
   return {
     x: hero.x + muzzle,
@@ -500,6 +507,16 @@ function aimedShot({ stage, hero, stats }: World): { x: number; y: number; vx: n
     vx: hero.facing * speed,
     vy: hero.facing * slope * speed,
   };
+}
+
+/** How far down a shot goes for each unit to the right. */
+function slopeOfShot(stage: Stage, { x, facing }: Hero): number {
+  const slope = (groundAt(stage, x + 4) - groundAt(stage, x - 4)) / 8;
+  if (slope * facing <= 0) return slope;
+  // Downhill it levels out toward the foot of the slope, so that it reaches enemies beyond.
+  const y = groundAt(stage, x);
+  const drops = LOOK_DOWNHILL.map((ahead) => (groundAt(stage, x + facing * ahead) - y) / ahead);
+  return facing * Math.max(0, Math.min(slope * facing, ...drops));
 }
 
 function isOnGround(stage: Stage, hero: Hero): boolean {

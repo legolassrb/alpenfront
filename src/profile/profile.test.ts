@@ -71,7 +71,7 @@ describe("profile", () => {
     const progress = { ...run.progress, lives: 2, tally: older, total: older };
     const profile = new Profile(memoryStore({ "alpenfront.run": JSON.stringify({ ...run, stage: "gates", progress }) }));
     const world = createWorld(CASTLE[2]!.stage, profile.run!.progress);
-    expect(world).toMatchObject({ credits: 3, freed: [], tally: { kills: 9, medals: 0, medalsHidden: 2 } });
+    expect(world).toMatchObject({ credits: 3, freed: [], tally: { kills: 9, medals: 0, medalsHidden: 4 } });
     expect(Object.values(addTallies(world.total, world.tally)).every(Number.isFinite)).toBe(true);
   });
 

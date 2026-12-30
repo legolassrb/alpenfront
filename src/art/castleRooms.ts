@@ -3,13 +3,28 @@ import { MAX_SCREEN_WIDTH, SCREEN_HEIGHT } from "../config";
 import { GROUND_Y, groundAt, type Stage } from "../sim/stage";
 import { addMountains, addSky, NIGHT_PEAKS } from "./castleNight";
 import { addImage, FINE, INK, mix, noise, Pixels, ramp, scatter, type Color, type Ramp } from "./pixels";
-import { addPicture } from "./scenery";
+import { addPicture, layerLevel } from "./scenery";
 import { brick, darker, drawBanner, drawInnerWall, drawNightWindow, drawPaneling, stone, type Stone } from "./stonework";
 
 /** Moves the parts of a backdrop. Time is in milliseconds. */
 export type Animate = (time: number) => void;
 
 const layerWidth = (stage: Stage, scroll: number) => Math.ceil(MAX_SCREEN_WIDTH + stage.width * scroll);
+
+/**
+ * Adds an indoor wall. Where the way climbs, the same wall is stacked storey upon storey,
+ * so that there is always some behind the fight.
+ */
+function addWall(scene: Phaser.Scene, key: string, stage: Stage, scroll: number, draw: (pixels: Pixels) => void): void {
+  for (let storey = 0; storey < storeys(stage, scroll); storey++) {
+    addPicture(scene, key, 0, -storey * SCREEN_HEIGHT, layerWidth(stage, scroll), SCREEN_HEIGHT, draw, scroll, 0, scroll);
+  }
+}
+
+function storeys(stage: Stage, scroll: number): number {
+  const climb = GROUND_Y - Math.min(...stage.ground.map(({ y }) => y));
+  return 1 + Math.ceil(Math.max(0, climb - 20) * scroll / SCREEN_HEIGHT);
+}
 
 /** Colors the drawn pixels of a disc, where there is a color, given its offset from the middle and its distance as a share of the radius. */
 function disc(pixels: Pixels, x: number, y: number, radius: number, colorAt: (dx: number, dy: number, out: number) => Color | undefined): void {
@@ -47,7 +62,7 @@ export function addCellars(scene: Phaser.Scene, stage: Stage): void {
   const scroll = 0.7;
   const width = layerWidth(stage, scroll);
   const bay = 132;
-  addPicture(scene, "cellars-wall", 0, 0, width, SCREEN_HEIGHT, (pixels) => {
+  addWall(scene, "cellars-wall", stage, scroll, (pixels) => {
     drawInnerWall(pixels, wall);
     const shadow = darker(darker(wall));
     for (let i = 0; i * bay < width; i++) {
@@ -65,10 +80,13 @@ export function addCellars(scene: Phaser.Scene, stage: Stage): void {
       if (i % 2) drawCaskFront(pixels, middle, 74, 24, 0.42);
       else drawCobweb(pixels, middle - 44, 58);
     }
-  }, scroll);
+  });
   const columns = 0.88;
   for (let x = 30; x < MAX_SCREEN_WIDTH + stage.width * columns; x += 260) {
-    addPicture(scene, "cellars-column", x, 0, 120, GROUND_Y + 10, (pixels) => drawVaultColumn(pixels, stone(0x6c5462)), columns);
+    for (let storey = 0; storey < storeys(stage, columns); storey++) {
+      const top = -storey * SCREEN_HEIGHT;
+      addPicture(scene, "cellars-column", x, top, 120, SCREEN_HEIGHT, (p) => drawVaultColumn(p, stone(0x6c5462)), columns, 0, columns);
+    }
   }
 }
 
@@ -110,7 +128,7 @@ export function addArmory(scene: Phaser.Scene, stage: Stage): Animate {
   const bay = 240;
   const forges: number[] = [];
   for (let x = 176; x < width; x += bay) forges.push(x);
-  addPicture(scene, "armory-wall", 0, 0, width, SCREEN_HEIGHT, (pixels) => {
+  addWall(scene, "armory-wall", stage, scroll, (pixels) => {
     drawInnerWall(pixels, wall);
     for (let y = 0; y < 3; y++) pixels.rect(0, 20 + y * 2, width, 2, [0x6a4a44, 0x553838, 0x2a1c2e][y]!);
     for (let i = 0; i * bay < width; i++) {
@@ -119,8 +137,8 @@ export function addArmory(scene: Phaser.Scene, stage: Stage): Animate {
       drawBanner(pixels, left + 112, 34, 54);
       drawForge(pixels, left + 162, 64);
     }
-  }, scroll);
-  const glows = scene.add.graphics().setScrollFactor(scroll, 1);
+  });
+  const glows = scene.add.graphics().setScrollFactor(scroll);
   return (time) => {
     glows.clear();
     forges.forEach((x, i) => {
@@ -397,7 +415,7 @@ function addClouds(scene: Phaser.Scene, key: string, stage: Stage, scroll: numbe
         pixels.dot(x, y, depth < 3 ? colors[0] : depth < 11 + noise(x / 12) * 8 ? colors[1] : colors[2]);
       }
     }
-  }, scroll);
+  }, scroll, 0, scroll);
 }
 
 /** Tower roofs that rise out of the clouds. */
@@ -422,7 +440,7 @@ function addRoofs(scene: Phaser.Scene, stage: Stage, scroll: number): void {
       pixels.rect(middle - 3, eaves + 12, 6, 10, INK);
       pixels.rect(middle - 2, eaves + 13, 4, 8, 0xffcf78);
     }
-  }, scroll);
+  }, scroll, 0, scroll);
 }
 
 // The clock tower
@@ -457,9 +475,8 @@ export function addClockTower(scene: Phaser.Scene, stage: Stage): Animate {
   const climb = GROUND_Y - Math.min(...stage.ground.map(({ y }) => y));
   const width = layerWidth(stage, scroll);
   const above = Math.ceil(climb * scroll) + 20;
-  const slope = climb / stage.width;
-  /** Follows the climb, so that something is always in view. */
-  const level = (x: number) => -Math.max(0, x - 160) * slope;
+  /** Follows the ramps, so that something is always in view. */
+  const level = (x: number) => layerLevel(stage, scroll, x);
   addPicture(scene, "clockTower-wall", 0, -above, width, SCREEN_HEIGHT + above, (pixels) => {
     drawInnerWall(pixels, stone(0x3f3a5a));
     const beam = ramp(0x4e3a3e);

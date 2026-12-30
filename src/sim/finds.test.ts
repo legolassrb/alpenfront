@@ -208,7 +208,7 @@ describe("what the castle hides", () => {
 
   it("has a medal in every stage before the commander, and a prisoner with a name of their own", () => {
     const stages = CASTLE.slice(0, -1).map(({ stage }) => stage);
-    for (const { crates = [], prisoners = [] } of stages) expect([crates.length, prisoners.length]).toEqual([3, 1]);
+    for (const { crates = [], prisoners = [] } of stages) expect([crates.length, prisoners.length]).toEqual([5, 1]);
     expect(new Set(stages.flatMap(({ prisoners = [] }) => prisoners.map(({ name }) => name))).size).toBe(stages.length);
   });
 });

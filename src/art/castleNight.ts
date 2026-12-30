@@ -40,7 +40,7 @@ export function addSky(scene: Phaser.Scene, key: string, colors: Color[], moon: 
         pixels.dot(moonX + x, moonY + y, crater ? mix(moon, 0x6a78b8, 0.35) : moon);
       }
     }
-  }, 0);
+  }, 0, 0, 0);
 }
 
 /** A distant wall with towers, lit windows and snow on the battlements. */
@@ -77,7 +77,7 @@ export function addRampart(scene: Phaser.Scene, key: string, stage: Stage, scrol
     for (let i = 0; i * 74 < width; i++) {
       if (scatter(i + 77) > 0.45) drawWindow(pixels, 30 + i * 74, top + 26);
     }
-  }, scroll);
+  }, scroll, 0, scroll);
 }
 
 function drawWindow(pixels: Pixels, x: number, y: number): void {
@@ -90,5 +90,5 @@ function drawWindow(pixels: Pixels, x: number, y: number): void {
 
 export function addMountains(scene: Phaser.Scene, key: string, stage: Stage, scroll: number, style: MountainStyle): void {
   const width = Math.ceil(MAX_SCREEN_WIDTH + stage.width * scroll);
-  addPicture(scene, key, 0, 0, width, SCREEN_HEIGHT, (pixels) => drawMountains(pixels, style), scroll);
+  addPicture(scene, key, 0, 0, width, SCREEN_HEIGHT, (pixels) => drawMountains(pixels, style), scroll, 0, scroll);
 }

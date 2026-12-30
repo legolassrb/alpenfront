@@ -150,6 +150,13 @@ describe("saved progress", () => {
     expect(world).toMatchObject({ score: 500, hero: { x: 300 } });
     expect(world.soldiers.map((r) => r.x)).toEqual([700]);
   });
+
+  it("returns to the last checkpoint passed when the stage has been laid out anew since", () => {
+    const stage = stageWith({ checkpoints: [100, 300, 600], soldiers: [rifleman(200), rifleman(400)], prisoners: [{ x: 500, name: "GRETA" }] });
+    const world = createWorld(stage, { checkpoint: 590, score: 500, freed: ["GRETA"] });
+    expect(world).toMatchObject({ hero: { x: 300 }, progress: { checkpoint: 300 }, prisoners: [] });
+    expect(world.soldiers.map((r) => r.x)).toEqual([400]);
+  });
 });
 
 describe("uneven ground", () => {
@@ -184,6 +191,16 @@ describe("uneven ground", () => {
     const standing = createWorld(stageWith({ ground, soldiers: [rifleman(220)] }));
     play(standing, 2);
     expect(standing.hero.health).toBeLessThan(100);
+  });
+
+  it("lets the hero hit an enemy on level ground from the slope above", () => {
+    const ground = [
+      { x: 0, y: 128 },
+      { x: 160, y: 188 },
+    ];
+    const world = createWorld(stageWith({ ground, soldiers: [rifleman(230)] }));
+    play(world, 0.6, { shoot: true });
+    expect(world.tally.kills).toBe(1);
   });
 
   it("stops bullets that hit a hillside", () => {

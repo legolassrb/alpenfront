@@ -19,9 +19,19 @@ import {
   drawWeaponRack,
   type Animate,
 } from "./castleRooms";
+import {
+  drawAnvil,
+  drawHay,
+  drawSpareGears,
+  drawStatue,
+  drawTelescope,
+  drawTent,
+  drawWagon,
+  drawWineRack,
+} from "./furnishings";
 import type { Lamp } from "./Lights";
 import { FINE, INK, mix, noise, Pixels, ramp, scatter, snap, type Color } from "./pixels";
-import { addPicture, drawBarrels, type StageScenery } from "./scenery";
+import { addPicture, drawBarrels, layerLevel, spread, type Placing, type StageScenery } from "./scenery";
 import { brick, darker, drawBanner, drawInnerWall, drawNightWindow, drawPaneling, stone, type Stone } from "./stonework";
 
 type CastleStageId = Exclude<StageId, "path">;
@@ -48,13 +58,21 @@ const SETTINGS: Record<CastleStageId, Setting> = {
     cover: "snow",
     ledge: "scaffold",
     backdrop: addCourtyard,
-    props: ({ add, torch, brazier }) => {
-      for (const x of [110, 455, 1000, 1400, 1880]) torch(x);
-      for (const x of [230, 760, 1540]) brazier(x);
-      for (const x of [60, 480, 730, 1370, 1590, 1980]) add("barrels", x, 34, 32, drawBarrels);
-      for (const x of [170, 1060, 1820]) add("dummy", x, 26, 40, drawDummy);
-      add("well", 640, 54, 56, drawWell);
-      add("well", 1480, 54, 56, drawWell);
+    props: ({ item, torch, brazier, stage }) => {
+      spread(stage, 38, 70, [
+        item("barrels", 34, 32, drawBarrels),
+        [12, torch],
+        item("dummy", 26, 40, drawDummy),
+        item("hay", 48, 30, drawHay),
+        [26, brazier],
+        item("well", 54, 56, drawWell),
+        item("wagon", 66, 46, drawWagon),
+        [12, torch],
+        item("dummy", 26, 40, drawDummy),
+        item("barrels", 34, 32, drawBarrels),
+        [26, brazier],
+        item("tent", 76, 52, drawTent),
+      ]);
     },
   },
   gates: {
@@ -63,10 +81,20 @@ const SETTINGS: Record<CastleStageId, Setting> = {
     cover: "snow",
     ledge: "block",
     backdrop: addGateWalls,
-    props: ({ add, brazier }) => {
-      for (const x of [90, 440, 780, 1160, 1360, 1600, 1840]) brazier(x);
-      for (const x of [170, 690, 1290, 1770]) add("spikes", x, 48, 30, drawSpikes);
-      for (const x of [30, 640, 1500]) add("barrels", x, 34, 32, drawBarrels);
+    props: ({ item, brazier, stage }) => {
+      spread(stage, 40, 30, [
+        item("barrels", 34, 32, drawBarrels),
+        [26, brazier],
+        item("spikes", 48, 30, drawSpikes),
+        item("tent", 76, 52, drawTent),
+        item("spikes", 48, 30, drawSpikes),
+        [26, brazier],
+        item("wagon", 66, 46, drawWagon),
+        item("barrels", 34, 32, drawBarrels),
+        item("spikes", 48, 30, drawSpikes),
+        [26, brazier],
+        item("cannon", 58, 34, drawCannon),
+      ]);
     },
   },
   cellars: {
@@ -74,9 +102,16 @@ const SETTINGS: Record<CastleStageId, Setting> = {
     floor: stone(0x6a5560),
     ledge: "scaffold",
     backdrop: addCellars,
-    props: ({ add, torch }) => {
-      for (const x of [120, 520, 790, 1010, 1270, 1650, 1930]) torch(x);
-      for (const x of [30, 270, 590, 720, 1190, 1370, 1570, 1850]) add("casks", x, 54, 44, drawCasks);
+    props: ({ item, torch, stage }) => {
+      spread(stage, 36, 60, [
+        item("casks", 54, 44, drawCasks),
+        [12, torch],
+        item("wine-rack", 48, 50, drawWineRack),
+        item("casks", 54, 44, drawCasks),
+        [12, torch],
+        item("casks", 54, 44, drawCasks),
+        item("wine-rack", 48, 50, drawWineRack),
+      ]);
     },
   },
   hallway: {
@@ -85,10 +120,16 @@ const SETTINGS: Record<CastleStageId, Setting> = {
     cover: "carpet",
     ledge: "balcony",
     backdrop: addHallway,
-    props: ({ add, chandelier, candles }) => {
-      for (let x = 170; x < 2000; x += 300) chandelier(x);
-      for (const x of [80, 480, 700, 1040, 1350, 1580, 1860]) add("armor", x, 26, 54, drawArmor);
-      for (const x of [230, 640, 1150, 1390, 1760]) candles(x);
+    props: ({ item, candles, chandelier, stage }) => {
+      for (let x = 170; x < stage.width; x += 300) chandelier(x);
+      spread(stage, 62, 80, [
+        item("armor", 26, 54, drawArmor),
+        [24, candles],
+        item("statue", 32, 70, drawStatue),
+        item("armor", 26, 54, drawArmor),
+        [24, candles],
+        item("armor", 26, 54, drawArmor),
+      ]);
     },
   },
   armory: {
@@ -96,12 +137,20 @@ const SETTINGS: Record<CastleStageId, Setting> = {
     floor: stone(0x5e6078),
     ledge: "scaffold",
     backdrop: addArmory,
-    props: ({ add, brazier, torch }) => {
-      for (const x of [60, 440, 900, 1300, 1530, 1930]) brazier(x);
-      for (const x of [200, 780, 1120, 1720]) torch(x);
-      for (const x of [110, 560, 820, 1380, 1760]) add("cannon", x, 58, 34, drawCannon);
-      for (const x of [340, 1030, 1470, 1960]) add("weapon-rack", x, 46, 46, drawWeaponRack);
-      for (const x of [180, 1280, 1820]) add("armor", x, 26, 54, drawArmor);
+    props: ({ item, brazier, torch, stage }) => {
+      spread(stage, 34, 60, [
+        [26, brazier],
+        item("cannon", 58, 34, drawCannon),
+        item("weapon-rack", 46, 46, drawWeaponRack),
+        [12, torch],
+        item("anvil", 40, 32, drawAnvil),
+        item("armor", 26, 54, drawArmor),
+        [26, brazier],
+        item("weapon-rack", 46, 46, drawWeaponRack),
+        item("cannon", 58, 34, drawCannon),
+        [12, torch],
+        item("anvil", 40, 32, drawAnvil),
+      ]);
     },
   },
   library: {
@@ -110,12 +159,20 @@ const SETTINGS: Record<CastleStageId, Setting> = {
     cover: "carpet",
     ledge: "bookcase",
     backdrop: addLibrary,
-    props: ({ add, candles, chandelier }) => {
-      for (const x of [150, 470, 740, 1200, 1390, 1840]) candles(x);
-      for (const x of [700, 1300, 1860]) chandelier(x);
-      for (const x of [90, 650, 1270, 1900]) add("globe", x, 32, 44, drawGlobe);
-      for (const x of [440, 1150, 1770]) add("desk", x, 62, 34, drawDesk);
-      for (const x of [180, 640, 760, 1240, 1360, 1960]) add("books", x, 26, 18, drawBooks);
+    props: ({ item, candles, chandelier, stage }) => {
+      for (let x = 700; x < stage.width; x += 580) chandelier(x);
+      spread(stage, 46, 90, [
+        item("globe", 32, 44, drawGlobe),
+        [24, candles],
+        item("books", 26, 18, drawBooks),
+        item("desk", 62, 34, drawDesk),
+        item("statue", 32, 70, drawStatue),
+        [24, candles],
+        item("books", 26, 18, drawBooks),
+        item("globe", 32, 44, drawGlobe),
+        item("desk", 62, 34, drawDesk),
+        item("books", 26, 18, drawBooks),
+      ]);
     },
   },
   stairs: {
@@ -138,11 +195,19 @@ const SETTINGS: Record<CastleStageId, Setting> = {
     cover: "snow",
     ledge: "block",
     backdrop: addRamparts,
-    props: ({ add, brazier, torch }) => {
-      for (const x of [70, 560, 700, 1030, 1390, 1700, 2040]) brazier(x);
-      for (const x of [240, 780, 1290, 1930]) torch(x);
-      for (const x of [130, 520, 1180, 1410, 1870]) add("cannon", x, 58, 34, drawCannon);
-      for (const x of [20, 740, 1330, 2000]) add("barrels", x, 34, 32, drawBarrels);
+    props: ({ item, brazier, torch, stage }) => {
+      spread(stage, 44, 20, [
+        item("barrels", 34, 32, drawBarrels),
+        [26, brazier],
+        item("cannon", 58, 34, drawCannon),
+        [12, torch],
+        item("telescope", 36, 46, drawTelescope),
+        [26, brazier],
+        item("barrels", 34, 32, drawBarrels),
+        item("cannon", 58, 34, drawCannon),
+        [12, torch],
+        item("spikes", 48, 30, drawSpikes),
+      ]);
     },
   },
   clockTower: {
@@ -151,10 +216,11 @@ const SETTINGS: Record<CastleStageId, Setting> = {
     ledge: "scaffold",
     backdrop: addClockTower,
     props: ({ add, torch, stage }) => {
-      for (const landing of landings(stage)) {
+      for (const [i, landing] of landings(stage).entries()) {
         torch(landing - 34);
         torch(landing + 88);
-        add("bell", landing + 122, 42, 48, drawBell);
+        if (i % 2) add("bell", landing + 122, 42, 48, drawBell);
+        else add("spare-gears", landing + 116, 50, 34, drawSpareGears);
       }
       torch(120);
     },
@@ -180,7 +246,7 @@ export function createCastleScenery(scene: Phaser.Scene, id: CastleStageId, stag
 
   const props = new Props(scene, stage);
   for (const { x } of stage.gates ?? []) {
-    const top = -10;
+    const top = Math.min(0, Math.round(surface(x)) - 178) - 10;
     addPicture(scene, `gatehouse-${x}`, x - 52, top, 104, Math.round(surface(x)) - top + 3, drawGatehouse);
   }
   const ledges = stage.ledges.map((ledge, index) => ({ ledge, index })).sort((a, b) => a.ledge.y - b.ledge.y);
@@ -213,6 +279,10 @@ class Props {
     return top;
   };
 
+  /** The same, but placed later by whatever sets objects out along the stage. */
+  readonly item = (key: string, width: number, height: number, draw: (pixels: Pixels) => void): Placing =>
+    [width, (x) => this.add(key, x, width, height, draw)];
+
   readonly torch = (x: number) => {
     const top = this.add("torch", x, 12, 62, drawTorch);
     this.lamps.push({ x: x + 6, y: top + 8, color: 0xffa040, size: "large" });
@@ -229,8 +299,9 @@ class Props {
   };
 
   readonly chandelier = (x: number) => {
-    addPicture(this.scene, "chandelier", x - 34, 0, 68, 52, drawChandelier);
-    this.lamps.push({ x, y: 34, color: 0xffc060, size: "large" });
+    const top = Math.min(0, Math.round(groundAt(this.stage, x)) - GROUND_Y);
+    addPicture(this.scene, "chandelier", x - 34, top, 68, 52, drawChandelier);
+    this.lamps.push({ x, y: top + 34, color: 0xffc060, size: "large" });
   };
 }
 
@@ -277,7 +348,7 @@ function addGateWalls(scene: Phaser.Scene, stage: Stage): void {
       pixels.rect(x + 96, 144, 4, 18, INK);
       pixels.rect(x + 92, 151, 12, 3, INK);
     }
-  }, scroll);
+  }, scroll, 0, scroll);
 }
 
 function addHallway(scene: Phaser.Scene, stage: Stage): void {
@@ -309,11 +380,10 @@ function addTower(scene: Phaser.Scene, stage: Stage): void {
   const wall = stone(0x39365e);
   addPicture(scene, "stairs-wall", 0, -above, width, SCREEN_HEIGHT + above, (pixels) => {
     drawInnerWall(pixels, wall);
-    const rise = climb / stage.width;
     for (let i = 0; i * 120 < width; i++) {
       const x = 50 + i * 120;
       // Windows follow the climb, so that some are always in view.
-      const y = Math.round(above + 74 - Math.max(0, x - 160) * rise);
+      const y = Math.round(above + 74 + layerLevel(stage, scroll, x));
       drawNightWindow(pixels, x, y);
       drawBanner(pixels, x + 58, y - 12, 56);
       drawNightWindow(pixels, x + 20, y + 130);
