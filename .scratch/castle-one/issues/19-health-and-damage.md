@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] The hero has 100 health on a bar, and loses a life only when it runs out
 - [x] Each kind of enemy has its own health, shown over wounded soldiers

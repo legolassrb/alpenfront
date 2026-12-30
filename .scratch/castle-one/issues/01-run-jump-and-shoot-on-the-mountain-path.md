@@ -6,8 +6,8 @@
 
 **Status:** ready-for-human
 
-- [ ] The hero moves, jumps higher when the key is held, crouches, and aims forward, up and down
-- [ ] Riflemen signal before they fire, and crouching dodges level shots
-- [ ] A hit costs a life and returns the hero to the latest checkpoint
-- [ ] Losing the last life ends the game, and Enter restarts it
+- [x] The hero moves, jumps higher when the key is held, crouches, and aims forward, up and down
+- [x] Riflemen signal before they fire, and crouching dodges level shots
+- [x] Losing all health (19) costs a life and returns the hero to the latest checkpoint
+- [x] Losing the last life ends the run, and Enter on the results returns to the landing screen
 - [ ] The user has played it and approved the feel
