@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] Rifle, machine gun, shotgun, long rifle, revolver and flamethrower behave as the spec describes
 - [x] The choice shows each gun's damage, fire speed, range and critical chance

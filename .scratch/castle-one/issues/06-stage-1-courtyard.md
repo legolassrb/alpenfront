@@ -4,7 +4,7 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Finishing the path leads to the courtyard, and every stage start is a checkpoint for Continue
 - [x] Night scenery with snow, torches and crates

@@ -1,6 +1,6 @@
 # 07: Upgrades between stages
 
-**What to build:** After the opening and each of the first four stages, the player picks one of three random upgrades.
+**What to build:** After the opening and each of the first nine stages, the player picks one of three random upgrades.
 
 **Blocked by:** 03, 06
 
