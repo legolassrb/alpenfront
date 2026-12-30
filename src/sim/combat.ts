@@ -52,7 +52,7 @@ export function withLuck(world: World, damage: number): number {
   return Math.max(1, Math.round(damage * (1 - LUCK + world.random() * LUCK * 2)));
 }
 
-/** Takes health from the hero, and a life once none is left. */
+/** Takes health from the hero, who falls once none is left. */
 export function hurtHero(world: World, x: number, y: number, damage: number): void {
   const { hero } = world;
   if (!canBeHurt(hero)) return;
@@ -67,7 +67,6 @@ export function hurtHero(world: World, x: number, y: number, damage: number): vo
   }
   hero.dead = true;
   hero.respawnTimer = RESPAWN_SECONDS;
-  world.lives -= 1;
   world.tally.livesLost += 1;
   world.impacts.push({ x, y, on: "hero", damage: taken, target: hero });
 }

@@ -1,5 +1,6 @@
 import { COMMANDER_HALF_WIDTH, COMMANDER_HEIGHT, updateCommander, type Commander } from "./commander";
 import { STANDING_HEIGHT } from "./combat";
+import { CRATE_HALF_WIDTH, hurtCrate } from "./finds";
 import { DYING_SECONDS, SOLDIERS, type Soldier } from "./soldiers";
 import { HALF_WIDTH } from "./stage";
 import type { Impact, World } from "./world";
@@ -42,8 +43,8 @@ export function canBeHit({ state }: Soldier | Commander): boolean {
   return state !== "dying" && state !== "hidden" && state !== "beaten";
 }
 
-/** Applies a bullet's hit, with the bonuses and side effects that upgrades add. */
-export function hitWithBullet(world: World, enemy: Soldier | Commander, hit: Hit): void {
+/** Applies the hit of a bullet or the knife, with the bonuses and side effects that upgrades add. */
+export function hitWithWeapon(world: World, enemy: Soldier | Commander, hit: Hit): void {
   const { hero, stats } = world;
   let share = 1;
   if (Math.abs(enemy.x - hero.x) < CLOSE_DISTANCE) share += stats.closeBonus;
@@ -85,7 +86,7 @@ export function hurtEnemy(world: World, enemy: Soldier | Commander, hit: Hit, on
   if (stats.rhythmBonus > 0) hero.rhythmTimer = RHYTHM_SECONDS;
 }
 
-/** Hurts every enemy and gate in reach. Shields don't help. */
+/** Hurts every enemy, gate and crate in reach. Shields don't help. */
 export function explode(
   world: World,
   x: number,
@@ -107,6 +108,9 @@ export function explode(
     if (Math.hypot(dx, dy) < radius) hurtEnemy(world, enemy, { x: enemy.x, y: enemy.y - height * 0.6, damage }, "burn");
   }
   for (const gate of world.gates) if (Math.abs(gate.x - x) < radius + HALF_WIDTH) hurtGate(world, gate, damage, y);
+  for (const crate of world.crates) {
+    if (Math.hypot(Math.max(0, Math.abs(crate.x - x) - CRATE_HALF_WIDTH), crate.y - y) < radius) hurtCrate(world, crate, damage, y);
+  }
 }
 
 /** Returns whether the gate broke. */

@@ -7,13 +7,14 @@ import { canBeHit } from "../sim/damage";
 import type { GunId } from "../sim/guns";
 import type { Soldier } from "../sim/soldiers";
 import { groundAt } from "../sim/stage";
-import type { Attacker, Bullet, Hero, Impact, World } from "../sim/world";
+import { STAB_SECONDS, type Attacker, type Bullet, type Hero, type Impact, type World } from "../sim/world";
 import { createGateTextures, GATE_FRAMES, GATE_HEIGHT } from "./castleScenery";
 import { createHeroTextures } from "./characters";
 import { CommanderView } from "./CommanderView";
 import { DamageNumbers } from "./DamageNumbers";
 import { Effects } from "./Effects";
 import { Figure } from "./Figure";
+import { FindsView } from "./FindsView";
 import { GRIPS } from "./gunArt";
 import { HeroAnimator } from "./HeroAnimator";
 import { Lights, type Lamp } from "./Lights";
@@ -39,9 +40,15 @@ const IMPACTS: Record<Impact["on"], { freeze: number; shake: number; sounds: Eff
   ground: { freeze: 0, shake: 0, sounds: ["ground"] },
   wall: { freeze: 0.05, shake: 5, sounds: ["explosion"] },
   explosion: { freeze: 0, shake: 3, sounds: ["explosion"] },
+  crate: { freeze: 0, shake: 0, sounds: ["ground"] },
+  crateBroken: { freeze: 0.03, shake: 1.2, sounds: ["burst"] },
+  medal: { freeze: 0, shake: 0, sounds: ["upgrade"] },
+  bombs: { freeze: 0, shake: 0, sounds: ["resume"] },
+  freed: { freeze: 0, shake: 0, sounds: ["checkpoint"] },
 };
 
-const ATTACK_SOUNDS: Record<Attacker | "bomb", Effect> = {
+const ATTACK_SOUNDS: Record<Attacker | "bomb" | "knife", Effect> = {
+  knife: "swing",
   bomb: "throw",
   rifleman: "rifleman-shot",
   shield: "rifleman-shot",
@@ -84,6 +91,7 @@ export class WorldView {
   private readonly soldiers = new Map<Soldier, SoldierView>();
   private readonly gates: { x: number; health: number; image: Phaser.GameObjects.Image }[];
   private readonly grenades: Phaser.GameObjects.Image[] = [];
+  private readonly finds: FindsView;
   private readonly numbers: DamageNumbers;
   private readonly onSound: (sound: Effect) => void;
   private readonly lastPlayed = new Map<Effect, number>();
@@ -99,6 +107,7 @@ export class WorldView {
     this.lights = new Lights(scene, lamps);
     this.effects = new Effects(scene, (x) => groundAt(world.stage, x), outdoors);
     this.gates = this.createGates();
+    this.finds = new FindsView(scene, world);
     this.commander = world.commander && new CommanderView(scene, world.commander, this.flash);
     this.hero = new Figure(scene, createHeroTextures(scene.textures, look, world.gun), 1, 0.5);
     this.animator = new HeroAnimator(world.gun, this.effects, (cue) => this.play(cue));
@@ -123,7 +132,7 @@ export class WorldView {
     const { attacks, impacts, hero } = this.world;
     const strength = { freeze: 0, shake: 0 };
     for (const { by } of attacks.splice(0)) this.play(ATTACK_SOUNDS[by]);
-    for (const { x, y, on, damage, critical, target, radius } of impacts.splice(0)) {
+    for (const { x, y, on, damage, critical, target, radius, points, name } of impacts.splice(0)) {
       const { freeze, shake, sounds } = IMPACTS[on];
       strength.freeze = Math.max(strength.freeze, freeze);
       strength.shake = Math.max(strength.shake, shake);
@@ -134,9 +143,15 @@ export class WorldView {
         this.numbers.add(target, x, y - 6, damage, style);
       }
       if (on === "burn") continue;
+      if (on === "medal" || on === "bombs" || on === "freed") {
+        const words = on === "medal" ? `+${points}` : on === "bombs" ? `+${points} BOMBS` : `${name} IS FREE! +${points}`;
+        this.numbers.say(words, x, y - 12, on === "bombs" ? "#9fd07a" : "#ffe27a");
+        continue;
+      }
       const towardHero = Math.sign(hero.x - x) || -hero.facing;
       if (on === "ground") this.effects.kickSnow(x, y, 4, 0);
       else if (on === "explosion" || on === "burst") this.effects.explode(x, y, radius);
+      else if (on === "crateBroken") this.effects.throwSplinters(x, y);
       else if (on === "gateBroken") this.effects.explode(x, y + 16);
       else {
         const count = on === "soldier" || on === "hero" ? 12 : critical ? 10 : 5;
@@ -162,6 +177,7 @@ export class WorldView {
     this.showSoldiers(time);
     this.commander?.show(time);
     this.showGates();
+    this.finds.show(time);
     this.showGrenades(time);
     this.showConditions(time);
     this.showBullets();
@@ -181,9 +197,19 @@ export class WorldView {
   private showActiveHero(hero: Hero, time: number): void {
     const pose = this.animator.pose(hero);
     this.hero.show(pose, hero.x, hero.y, hero.facing, time);
+    if (hero.knifeTimer > 0) this.showSlash(hero);
     if (!pose.firing || this.world.gun === "flamethrower") return;
     const height = hero.aim === "up" ? 42 : hero.aim === "down" ? 6 : hero.crouching ? 14 : 23;
     this.flash(hero.x + hero.facing * (hero.aim === "forward" ? GRIPS[this.world.gun].muzzle : 6), hero.y - height, 0xffb84f, 3);
+  }
+
+  /** The path of the blade, which fades as the stab ends. */
+  private showSlash({ x, y, facing, crouching, knifeTimer }: Hero): void {
+    const left = knifeTimer / STAB_SECONDS;
+    const middle = y - (crouching ? 16 : 24);
+    const [from, to] = facing > 0 ? [-1.1, 0.8] : [Math.PI - 0.8, Math.PI + 1.1];
+    this.shots.lineStyle(2.4, 0xbfd8ff, 0.7 * left).beginPath().arc(x + facing * 6, middle, 21, from, to).strokePath();
+    this.shots.lineStyle(1, 0xffffff, left).beginPath().arc(x + facing * 6, middle, 21, from, to).strokePath();
   }
 
   private viewOf(soldier: Soldier): SoldierView {

@@ -26,7 +26,7 @@ const WALK_CYCLE_LENGTH = 26;
 export const TAIL_FRAMES = 8;
 export const DEATH_FRAMES = 12;
 
-type Headgear = "beret" | "helmet" | "cap" | "legion" | "knight";
+type Headgear = "beret" | "helmet" | "cap" | "legion" | "knight" | "none";
 /** What a Legion soldier wears over the face. */
 type Mask = "goggles" | "gasmask" | "scarf" | "visor";
 
@@ -44,6 +44,8 @@ interface Costume {
   hair: Color;
   /** The Legion only has rifles. */
   gun?: GunId;
+  /** Prisoners have neither a pack nor cartridges. */
+  isPrisoner?: boolean;
 }
 
 const BOOTS = ramp(0x5a3b2c);
@@ -88,6 +90,9 @@ const HANDS = {
   ready: { lean: 2, hand: [6, 7] },
   windup: { lean: -12, hand: [-6, 17] },
   release: { lean: 16, hand: [11, 13] },
+  /** The hero's knife attack, and a freed prisoner's joy. */
+  stab: { lean: 18, hand: [12, 9] },
+  cheer: { lean: -3, hand: [2, 24] },
 } as const;
 
 export type UpperName = keyof typeof AIMS | keyof typeof HANDS;
@@ -141,6 +146,31 @@ export function createHeroTextures(
     hasTail: true,
     hair,
     gun,
+  });
+  return name;
+}
+
+const PRISONERS: { shirt: Color; scarf: Color; skin: number }[] = [
+  { shirt: 0xc9a26a, scarf: 0x4f8a8c, skin: 0 },
+  { shirt: 0x7f9a78, scarf: 0xc7683a, skin: 2 },
+  { shirt: 0xb08a9c, scarf: 0x5a6fae, skin: 1 },
+];
+
+/** Draws a prisoner's textures, if needed, and returns their name. Stages take turns through the variants. */
+export function createPrisonerTextures(textures: Phaser.Textures.TextureManager, index: number): string {
+  const variant = index % PRISONERS.length;
+  const { shirt, scarf, skin } = PRISONERS[variant]!;
+  const name = `prisoner-${variant}`;
+  createTextures(textures, name, {
+    headgear: "none",
+    hat: WOOL,
+    uniform: ramp(shirt),
+    trousers: ramp(mix(shirt, 0x33304a, 0.6)),
+    skin: ramp(SKIN_COLORS[skin]!.skin),
+    scarf: ramp(scarf),
+    hasTail: false,
+    hair: SKIN_COLORS[skin]!.hair,
+    isPrisoner: true,
   });
   return name;
 }
@@ -238,8 +268,9 @@ function createTextures(textures: Phaser.Textures.TextureManager, name: string, 
   }
 
   for (const [hand, pose] of Object.entries(HANDS)) {
+    if ((hand === "stab" && !costume.gun) || (hand === "cheer" && !costume.isPrisoner)) continue;
     const pixels = new Pixels(FRAME, FRAME, CHARACTER_DETAIL);
-    drawUpper(pixels, UPPER_HIP, costume, pose);
+    drawUpper(pixels, UPPER_HIP, costume, { ...pose, holdsKnife: hand === "stab" });
     pixels.addTo(textures, `${name}-${hand}`);
   }
 
@@ -399,7 +430,7 @@ function drawUpper(
   pixels: Pixels,
   hipY: number,
   costume: Costume,
-  pose: UpperPose | { lean: number; hand: Spot },
+  pose: UpperPose | { lean: number; hand: Spot; holdsKnife?: boolean },
 ): void {
   const lean = (pose.lean * Math.PI) / 180;
   /** Turns "forward and up from the hip" into a position on the image, allowing for the lean. */
@@ -411,7 +442,7 @@ function drawUpper(
   const pen = createPen(pixels, at);
 
   const shoulder: Spot = [-0.6, 10.3];
-  drawPack(pen);
+  if (!costume.isPrisoner) drawPack(pen);
   if ("hand" in pose) {
     drawArm(pen, costume, [1, 10], [pose.hand[0] - 3, pose.hand[1] - 3], [pose.hand[0] - 5, pose.hand[1]], true);
   }
@@ -421,8 +452,9 @@ function drawUpper(
 
   if ("hand" in pose) {
     const elbow: Spot = [(shoulder[0] + pose.hand[0]) / 2 + 1, (shoulder[1] + pose.hand[1]) / 2 - 1];
+    if (pose.holdsKnife) drawKnife(pen, pose.hand);
     drawArm(pen, costume, shoulder, elbow, pose.hand, false);
-    drawBadge(pen, costume);
+    if (!costume.isPrisoner) drawBadge(pen, costume);
     return;
   }
 
@@ -447,6 +479,12 @@ function drawUpper(
   drawArm(pen, costume, shoulder, elbow, hand, false);
   pen.line(along(0.2, -0.5), along(1.7, -0.7), 0.6, handColors(costume).light);
   drawBadge(pen, costume);
+}
+
+function drawKnife({ bar, line }: Pen, [forward, up]: Spot): void {
+  bar([forward + 1.6, up + 0.4], [forward + 9, up + 2.4], 1.15, 0.35, STEEL);
+  line([forward + 2.4, up + 1.1], [forward + 8.4, up + 2.6], 0.4, 0xffffff);
+  line([forward + 1.4, up - 1.2], [forward + 1, up + 2], 0.9, GOLD);
 }
 
 const handColors = ({ mask, skin }: Costume): Ramp => (mask === "visor" ? STEEL : mask ? LEATHER : skin);
@@ -517,7 +555,7 @@ function drawPack({ bar, line, mark }: Pen): void {
   line([-5.8, 2.6], [-5.6, 2.9], 0.9, LEATHER.dark);
 }
 
-function drawTorso({ bar, line, mark }: Pen, { uniform, mask }: Costume): void {
+function drawTorso({ bar, line, mark }: Pen, { uniform, mask, isPrisoner }: Costume): void {
   bar([-0.5, 2.4], [0, 9], 4.1, 4.8, uniform);
   if (mask === "visor") {
     // A breastplate with a ridge, rivets and overlapping plates.
@@ -537,6 +575,7 @@ function drawTorso({ bar, line, mark }: Pen, { uniform, mask }: Costume): void {
     line([-3.4, 5.6], [-1.6, 4.6], 0.4, uniform.dark);
     line([-3, 4], [-1.2, 3.4], 0.4, uniform.dark);
   }
+  if (isPrisoner) return line([-3.8, 1.2], [3.8, 1.2], 1, LEATHER.deep);
   // Chest strap with cartridges.
   line([-3.6, 11.4], [3.4, 3.6], 1.6, LEATHER.deep);
   line([-3.5, 11.5], [3.4, 3.8], 1.1, LEATHER.base);
@@ -610,7 +649,13 @@ function drawKnightHelmet({ bar, line, mark }: Pen, { hat, scarf }: Costume): vo
   line([-3.6, 14.4], [4.6, 13.6], 0.9, hat.dark);
 }
 
-function drawHat({ bar, line, mark }: Pen, { headgear, hat }: Costume): void {
+function drawHat({ bar, line, mark }: Pen, { headgear, hat, hair }: Costume): void {
+  if (headgear === "none") {
+    const tousled = ramp(hair);
+    bar([-1.8, 21.2], [2.6, 21.4], 2, 1.6, tousled);
+    for (const forward of [-2.4, -0.4, 1.6]) line([forward, 22.6], [forward + 1.2, 21], 0.4, tousled.light);
+    return;
+  }
   if (headgear === "beret") {
     bar([-4.2, 21.3], [3, 22.7], 2.7, 2, hat);
     line([-6, 21.4], [-4.6, 19.8], 0.5, hat.deep);

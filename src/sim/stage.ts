@@ -29,6 +29,23 @@ export interface GateSpawn {
   health: number;
 }
 
+/** A place for something to find. */
+export interface FindSpawn {
+  x: number;
+  /** The ledge it stands on, or the ground without one. */
+  ledge?: number;
+}
+
+export interface CrateSpawn extends FindSpawn {
+  /** Every crate holds a medal. Some hold bombs as well. */
+  hasBombs?: boolean;
+}
+
+export interface PrisonerSpawn extends FindSpawn {
+  /** Listed in the results. No two prisoners share one. */
+  name: string;
+}
+
 export interface Stage {
   width: number;
   /** Ordered from left to right. */
@@ -37,6 +54,8 @@ export interface Stage {
   checkpoints: number[];
   soldiers: SoldierSpawn[];
   gates?: GateSpawn[];
+  crates?: CrateSpawn[];
+  prisoners?: PrisonerSpawn[];
   /** Where the commander waits. Beating him clears the stage, instead of reaching its far end. */
   commander?: number;
   /** Multiplies the health of soldiers, who get tougher deeper in the castle. */

@@ -4,9 +4,9 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Shooting next to an enemy uses the knife
+- [x] Shooting next to an enemy uses the knife
 - [x] The Bomb Belt upgrade gives 5 bombs at each checkpoint, shown on screen
 - [x] Explosions hurt every enemy in range
-- [ ] Broken crates drop bombs
+- [x] Broken crates drop bombs

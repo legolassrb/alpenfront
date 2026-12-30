@@ -2,7 +2,7 @@ import type * as Phaser from "phaser";
 import { snapToCanvas } from "../config";
 
 interface Particle {
-  kind: "snow" | "casing" | "spark";
+  kind: "snow" | "casing" | "spark" | "splinter";
   x: number;
   y: number;
   vx: number;
@@ -15,7 +15,7 @@ interface Particle {
 const CASING_GRAVITY = 520;
 const SNOW_GRAVITY = 90;
 const SPARK_GRAVITY = 260;
-const GRAVITY = { snow: SNOW_GRAVITY, casing: CASING_GRAVITY, spark: SPARK_GRAVITY };
+const GRAVITY = { snow: SNOW_GRAVITY, casing: CASING_GRAVITY, spark: SPARK_GRAVITY, splinter: CASING_GRAVITY };
 const PARTICLE_DEPTH = 5;
 const MAX_FOOTPRINTS = 70;
 const BLAST_SECONDS = 0.32;
@@ -30,7 +30,7 @@ interface Blast {
 
 const GRENADE_RADIUS = 27;
 
-/** Small details that react to the action: kicked-up snow, footprints, spent cartridges and sparks. */
+/** Small details that react to the action: kicked-up snow, footprints, spent cartridges, splinters and sparks. */
 export class Effects {
   private particles: Particle[] = [];
   /** Explosions still burning. */
@@ -70,6 +70,22 @@ export class Effects {
         age: 0,
         life: 0.15 + Math.random() * 0.22,
         size: 1,
+      });
+    }
+  }
+
+  /** Sends the boards of a broken crate flying. */
+  throwSplinters(x: number, y: number): void {
+    for (let i = 0; i < 14; i++) {
+      this.particles.push({
+        kind: "splinter",
+        x: x + (Math.random() - 0.5) * 16,
+        y: y + (Math.random() - 0.5) * 18,
+        vx: (Math.random() - 0.5) * 170,
+        vy: -50 - Math.random() * 130,
+        age: 0,
+        life: 0.45 + Math.random() * 0.35,
+        size: 2 + Math.random() * 4,
       });
     }
   }
@@ -136,6 +152,8 @@ export class Effects {
       const top = snapToCanvas(y);
       if (kind === "casing") {
         this.graphics.fillStyle(0xf7c95a).fillRect(left, top, 2, 1);
+      } else if (kind === "splinter") {
+        this.graphics.fillStyle(age < life * 0.5 ? 0xb98050 : 0x7d5236).fillRect(left, top, size, 1.5);
       } else if (kind === "spark") {
         this.graphics.fillStyle(age < life * 0.4 ? 0xffffff : age < life * 0.7 ? 0xffd36a : 0xf06a3a);
         this.graphics.fillRect(left, top, 1.75, 0.75);

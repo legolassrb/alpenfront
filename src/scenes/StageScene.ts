@@ -13,19 +13,23 @@ import { DEFAULT_NAME } from "../profile/look";
 import type { SavedRun } from "../profile/profile";
 import { CASTLE, storyProgress, type CastleStage, type StageId } from "../sim/castle";
 import { COMMANDER_HEALTH } from "../sim/commander";
-import { addTallies } from "../sim/score";
+import { addTallies, rankOf } from "../sim/score";
 import { groundAt } from "../sim/stage";
 import { offerUpgrades } from "../sim/upgrades";
 import {
   createWorld,
+  declineCredit,
   progressInto,
+  STARTING_CREDITS,
   stepWorld,
+  useCredit,
   type RunProgress,
   type World,
 } from "../sim/world";
+import { CreditPanel } from "../ui/credits";
 import { drawHealth, LoadoutPanel } from "../ui/loadout";
 import { openOptions } from "../ui/options";
-import { ControlsPanel, drawBox, drawCentered, GOLD, MenuPanel, WHITE } from "../ui/panels";
+import { ControlsPanel, DIM, drawBox, drawCentered, GOLD, MenuPanel, WHITE } from "../ui/panels";
 import { PanelStack } from "../ui/PanelStack";
 import { drawStory, formatScore } from "../ui/score";
 import { ScreenLayer, useUnits } from "../ui/ScreenLayer";
@@ -89,6 +93,8 @@ export class StageScene extends Phaser.Scene {
   private shake = 0;
   private weather!: Weather;
   private panels!: PanelStack;
+  /** The question asked when the hero falls, while it is open. */
+  private creditPanel: CreditPanel | undefined;
   private hud!: ScreenLayer;
   private hudContents = "";
 
@@ -129,6 +135,7 @@ export class StageScene extends Phaser.Scene {
     this.hud = new ScreenLayer(this, "hud", HUD_DEPTH);
     this.hudContents = "";
     this.panels = new PanelStack(this);
+    this.creditPanel = undefined;
     this.listen();
     this.cameras.main.fadeIn(FADE_MS);
   }
@@ -142,6 +149,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   override update(time: number, delta: number): void {
+    if (this.creditPanel?.advance(Math.min(delta / 1000, MAX_FRAME_SECONDS))) this.panels.redraw();
     if (!this.panels.isOpen) this.play(Math.min(delta / 1000, MAX_FRAME_SECONDS));
     this.scenery.sway(time);
     this.moveCamera(this.playTime);
@@ -179,10 +187,14 @@ export class StageScene extends Phaser.Scene {
 
   /** Counts the score as soon as the run ends, in case the player closes the game on the last screen. */
   private endRun(): void {
-    const { score, total, tally, status, gun } = this.world;
+    const { score, status, gun, freed, credits } = this.world;
+    const tally = addTallies(this.world.total, this.world.tally);
+    const won = status === "cleared";
+    const creditsUsed = STARTING_CREDITS - credits;
     const isHighest = profile.recordScore({ score, name: this.run.look.name || DEFAULT_NAME, gun, story: this.story });
     const highest = profile.scores[0]?.score ?? score;
-    this.result = { won: status === "cleared", score, isHighest, highest, tally: addTallies(total, tally), story: this.story };
+    const rank = won ? rankOf(tally, freed.length, creditsUsed, CASTLE.length) : undefined;
+    this.result = { won, score, isHighest, highest, tally, story: this.story, freed, creditsUsed, rank };
   }
 
   /** Tells how the run ended, then shows what it was worth. */
@@ -200,6 +212,7 @@ export class StageScene extends Phaser.Scene {
   }
 
   private finish(): void {
+    if (this.world.status === "offeringCredit") return this.offerCredit();
     if (this.isOver) this.endRun();
     if (this.world.status === "gameOver") {
       this.jukebox.stopMusic();
@@ -209,6 +222,25 @@ export class StageScene extends Phaser.Scene {
     } else {
       this.jukebox.playMusic("victory");
     }
+  }
+
+  private offerCredit(): void {
+    this.jukebox.setQuiet(true);
+    this.jukebox.play("pause");
+    this.creditPanel = new CreditPanel(this.world.credits, (usesCredit) => {
+      this.creditPanel = undefined;
+      this.panels.close();
+      this.tappedKeys.clear();
+      this.jukebox.setQuiet(false);
+      if (usesCredit) {
+        useCredit(this.world);
+      } else {
+        declineCredit(this.world);
+        this.saveRun();
+        this.finish();
+      }
+    });
+    this.panels.open(this.creditPanel);
   }
 
   /** Saves the arrival at the next stage with an offer of upgrades, then fades into that choice. */
@@ -346,12 +378,12 @@ export class StageScene extends Phaser.Scene {
   }
 
   private drawHud(): void {
-    const { score, lives, status, commander, hero, stats, bombs } = this.world;
+    const { score, credits, status, commander, hero, stats, bombs, tally } = this.world;
     const width = viewWidth(this);
     const showsTitle = status === "playing" && this.playTime < TITLE_CARD_SECONDS * 1000;
     const bossHealth = commander && commander.state !== "waiting" ? Math.max(0, commander.health) : undefined;
     const percent = Math.floor(this.story * 100 + 1e-6);
-    const contents = [width, percent, score, lives, status, showsTitle, bossHealth, hero.health, bombs].join("|");
+    const contents = [width, percent, score, credits, status, showsTitle, bossHealth, hero.health, bombs, tally.medals].join("|");
     if (contents === this.hudContents) return;
     this.hudContents = contents;
 
@@ -360,11 +392,15 @@ export class StageScene extends Phaser.Scene {
       drawHealth(ctx, 9.5, 22, hero.health, stats.maxHealth);
       drawText(ctx, formatScore(score), 8, 35, WHITE, 2);
       drawStory(ctx, width, percent, CASTLE.length);
-      const livesText = `LIVES ${lives}`;
-      drawText(ctx, livesText, width - textWidth(livesText, 2) - 8, 8, GOLD, 2);
+      const creditsText = `CREDITS ${credits}`;
+      drawText(ctx, creditsText, width - textWidth(creditsText, 2) - 8, 8, GOLD, 2);
       if (stats.bombs > 0) {
         const bombsText = `BOMBS ${bombs}`;
         drawText(ctx, bombsText, width - textWidth(bombsText, 2) - 8, 21, WHITE, 2);
+      }
+      if (tally.medalsHidden > 0) {
+        const medalsText = `MEDALS ${tally.medals}/${tally.medalsHidden}`;
+        drawText(ctx, medalsText, width - textWidth(medalsText, 1) - 8, stats.bombs > 0 ? 35 : 22, DIM, 1);
       }
       if (showsTitle) {
         drawCentered(ctx, this.current.label, width, 52, GOLD, 2);

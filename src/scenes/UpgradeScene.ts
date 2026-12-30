@@ -76,7 +76,7 @@ export class UpgradeScene extends Phaser.Scene {
     drawCentered(ctx, `NEXT: ${CASTLE[this.run.stage]?.title ?? ""}`, width, 31, WHITE, 1);
     if (this.bonus) {
       const { aimBonus, healthBonus, livesBonus, speedBonus } = this.bonus;
-      const parts = `AIM ${aimBonus}  HEALTH ${healthBonus}  LIVES ${livesBonus}  SPEED ${speedBonus}`;
+      const parts = `AIM ${aimBonus}  HEALTH ${healthBonus}  CREDITS ${livesBonus}  SPEED ${speedBonus}`;
       drawCentered(ctx, `BONUS +${bonusOf(this.bonus)}:  ${parts}`, width, 40, GOLD, 1);
     }
     const left = Math.floor((width - BOX.width) / 2);
