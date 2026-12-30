@@ -179,7 +179,9 @@ function isStoredRun(value: unknown): value is StoredRun {
   if (positionOf(stage) === -1) return false;
   if ((gun !== undefined && !isGunId(gun)) || !isUpgradeList(upgrades) || !isUpgradeList(offer)) return false;
   if (!isLook(look) || typeof progress !== "object" || progress === null) return false;
-  const { checkpoint, lives, score, tally, total } = progress as Record<string, unknown>;
+  const { checkpoint, lives, score, tally, total, credits, freed } = progress as Record<string, unknown>;
   if ([tally, total].some((counts) => counts !== undefined && !isTally(counts))) return false;
+  if (credits !== undefined && !(Number.isInteger(credits) && (credits as number) >= 0)) return false;
+  if (freed !== undefined && !(Array.isArray(freed) && freed.every((name) => typeof name === "string"))) return false;
   return [checkpoint, lives, score].every((n) => Number.isFinite(n) && (n as number) >= 0) && lives !== 0;
 }

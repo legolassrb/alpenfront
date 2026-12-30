@@ -4,6 +4,18 @@ What changed for players, newest first. Versions are explained in [CONTRIBUTING.
 
 ## Unreleased
 
+### Added
+
+- A knife: shooting right next to an enemy stabs instead, even past a shield
+- Crates with a star, three in each stage before the throne room. Each drops a medal, and some drop bombs once you have the Bomb Belt
+- A prisoner to free in each stage before the throne room, listed by name in the results
+- Three credits: after the last life, carry on from the checkpoint with 3 lives and every upgrade
+- A rank from C to S for taking the castle
+
+### Changed
+
+- Saved runs from 0.3.0 carry on, with all three credits
+
 ## 0.3.0 - 2026-12-29
 
 ### Added

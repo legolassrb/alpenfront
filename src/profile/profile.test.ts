@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CASTLE } from "../sim/castle";
+import { addTallies, newTally } from "../sim/score";
+import { createWorld } from "../sim/world";
 import { DEFAULT_CONTROLS, ENTER, isControls, rebind } from "./controls";
 import { DEFAULT_LOOK, isLook, randomLook } from "./look";
 import { Profile, type SavedRun } from "./profile";
@@ -62,6 +64,24 @@ describe("profile", () => {
     const { gun, upgrades, ...older } = run;
     const profile = new Profile(memoryStore({ "alpenfront.run": JSON.stringify(older) }));
     expect(profile.run).toEqual({ ...run, gun: "rifle", upgrades: [] });
+  });
+
+  it("continues a run from 0.3.0, which counted no medals, prisoners or credits", () => {
+    const { medals, medalsHidden, prisoners, ...older } = newTally({ enemies: 11, kills: 9, shots: 40 });
+    const progress = { ...run.progress, tally: older, total: older };
+    const profile = new Profile(memoryStore({ "alpenfront.run": JSON.stringify({ ...run, stage: "gates", progress }) }));
+    const world = createWorld(CASTLE[2]!.stage, profile.run!.progress);
+    expect(world).toMatchObject({ credits: 3, freed: [], lives: 2, tally: { kills: 9, medals: 0, medalsHidden: 2 } });
+    expect(Object.values(addTallies(world.total, world.tally)).every(Number.isFinite)).toBe(true);
+  });
+
+  it("keeps credits and freed prisoners, and ignores damaged ones", () => {
+    const store = memoryStore();
+    const profile = new Profile(store);
+    profile.run = { ...run, progress: { ...run.progress, credits: 1, freed: ["GRETA"] } };
+    expect(new Profile(store).run?.progress).toMatchObject({ credits: 1, freed: ["GRETA"] });
+    profile.run = { ...run, progress: { ...run.progress, credits: -1 } };
+    expect(new Profile(store).run).toBeUndefined();
   });
 
   it("keeps an upgrade offer that hasn't been answered", () => {

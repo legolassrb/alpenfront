@@ -55,7 +55,10 @@ One polished castle of about 12-18 minutes. The player creates a look, chooses a
 - The ground can slope. Rock outcrops can be jumped onto from below and never block the way.
 - Shots pass at head height, so crouching dodges them unless the shooter is clearly higher or lower.
 - Hits cause sparks, a very short freeze and a slight screen shake, which Options can turn off.
-- Crates drop bombs and medals.
+- Every crate drops a medal, and some also drop 2 bombs for a hero with the Bomb Belt. Crates never block the way. Each stage before the throne room has three crates and one prisoner, who is freed by reaching them.
+- The knife hits everything within arm's reach, shields or not. It does at least 60 damage, and always more than the gun would in the same time.
+- A credit returns the hero to the latest checkpoint with 3 lives, keeping score and upgrades. It is offered for 10 seconds.
+- A medal gives 250 points and a prisoner 500. The rank weighs bonuses at 70%, medals and prisoners at 15% each, and loses 10% per credit used. An S needs a run without credits. The numbers are in `src/sim/score.ts`.
 - Characters are original art drawn in code (ADR 0002), and the enemy is fictional (ADR 0003).
 - Characters are about 40 units tall. The path is at sunset, the courtyard and gates are at night, and the rest is lit from inside.
 - Entering a stage brings the lives back up to 3, if fewer are left.

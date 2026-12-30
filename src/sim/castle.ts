@@ -69,6 +69,8 @@ const MOUNTAIN_PATH: Stage = {
     { x: 1720 },
     { x: 1790 },
   ],
+  crates: [{ x: 800, ledge: 1, hasBombs: true }, { x: 1180 }, { x: 1580, ledge: 4 }],
+  prisoners: [{ x: 895, ledge: 2, name: "GRETA" }],
 };
 
 const COURTYARD: Stage = {
@@ -108,6 +110,8 @@ const COURTYARD: Stage = {
     { x: 1850 },
     { x: 1960, kind: "grenadier" },
   ],
+  crates: [{ x: 325, ledge: 0 }, { x: 1160, ledge: 2, hasBombs: true }, { x: 2000 }],
+  prisoners: [{ x: 1255, ledge: 3, name: "OLD SEPP" }],
 };
 
 const BEFORE_THE_GATES: Stage = {
@@ -150,6 +154,8 @@ const BEFORE_THE_GATES: Stage = {
     { x: 1240, health: 240 },
     { x: 1900, health: 500 },
   ],
+  crates: [{ x: 300, ledge: 0 }, { x: 885, ledge: 2 }, { x: 1420, ledge: 4, hasBombs: true }],
+  prisoners: [{ x: 1035, ledge: 3, name: "LENI" }],
 };
 
 const CELLARS: Stage = {
@@ -197,6 +203,8 @@ const CELLARS: Stage = {
     { x: 1780 },
     { x: 1880, kind: "shield" },
   ],
+  crates: [{ x: 410, ledge: 0 }, { x: 1080, ledge: 2, hasBombs: true }, { x: 1930 }],
+  prisoners: [{ x: 1175, ledge: 3, name: "FATHER TONI" }],
 };
 
 const HALLWAY: Stage = {
@@ -227,6 +235,8 @@ const HALLWAY: Stage = {
     { x: 1800, kind: "shield" },
     { x: 1880, kind: "guard" },
   ],
+  crates: [{ x: 180 }, { x: 845, ledge: 1, hasBombs: true }, { x: 1450, ledge: 3 }],
+  prisoners: [{ x: 930, ledge: 2, name: "KASPAR" }],
 };
 
 const ARMORY: Stage = {
@@ -270,6 +280,8 @@ const ARMORY: Stage = {
     { x: 700, health: 420 },
     { x: 1860, health: 620 },
   ],
+  crates: [{ x: 270, ledge: 0 }, { x: 1190, ledge: 4, hasBombs: true }, { x: 1610, ledge: 5 }],
+  prisoners: [{ x: 630, ledge: 2, name: "ROSA" }],
 };
 
 /** Bookcases to climb, with riflemen on the upper shelves. */
@@ -308,6 +320,8 @@ const LIBRARY: Stage = {
     { x: 1695, ledge: 8 },
     { x: 1820, kind: "guard" },
   ],
+  crates: [{ x: 240, ledge: 0 }, { x: 930, ledge: 4, hasBombs: true }, { x: 1670, ledge: 8 }],
+  prisoners: [{ x: 1550, ledge: 7, name: "THE LIBRARIAN" }],
 };
 
 /** Flights of stairs with a landing after each, climbing to the right. */
@@ -350,6 +364,8 @@ const STAIRS: Stage = {
     { x: landing(6) + 30, kind: "guard" },
     { x: landing(7) + 30, kind: "guard" },
   ],
+  crates: [{ x: landing(0) + 35 }, { x: landing(3) - 25, ledge: 1, hasBombs: true }, { x: landing(6) - 25, ledge: 3 }],
+  prisoners: [{ x: landing(4) - 20, ledge: 2, name: "MARTHA" }],
 };
 
 const RAMPARTS: Stage = {
@@ -397,6 +413,8 @@ const RAMPARTS: Stage = {
     { x: 1840, kind: "gunner" },
     { x: 1960, kind: "guard" },
   ],
+  crates: [{ x: 440, ledge: 0 }, { x: 1100, ledge: 2, hasBombs: true }, { x: 1840, ledge: 5 }],
+  prisoners: [{ x: 1210, ledge: 3, name: "XAVER" }],
 };
 
 /** Long ramps between broad floors, climbing past the machinery. */
@@ -442,6 +460,8 @@ const CLOCK_TOWER: Stage = {
     { x: floorX(4) + 110, ledge: 4, kind: "grenadier" },
     { x: floorX(4) + 170, kind: "guard" },
   ],
+  crates: [{ x: floorX(0) + 105, ledge: 0 }, { x: floorX(2) + 55, ledge: 2, hasBombs: true }, { x: floorX(4) + 75, ledge: 4 }],
+  prisoners: [{ x: floorX(3) + 145, ledge: 3, name: "THE CLOCKMAKER" }],
 };
 
 const THRONE_ROOM: Stage = {

@@ -1,10 +1,11 @@
 import * as Phaser from "phaser";
-import { drawText, textWidth } from "../art/lettering";
+import { drawText, textWidth, wrap } from "../art/lettering";
 import { centerTitleScenery, createTitleScenery } from "../art/scenery";
 import { Weather } from "../art/Weather";
 import { SCREEN_HEIGHT, viewWidth } from "../config";
 import { ENTER, ESCAPE } from "../profile/controls";
-import type { Tally } from "../sim/score";
+import { MEDAL_POINTS, PRISONER_POINTS } from "../sim/finds";
+import { bonusOf, type Rank, type Tally } from "../sim/score";
 import { DIM, drawBox, drawCentered, GOLD, WHITE } from "../ui/panels";
 import { PanelStack } from "../ui/PanelStack";
 import { formatScore } from "../ui/score";
@@ -19,9 +20,14 @@ export interface RunResult {
   tally: Tally;
   /** From 0 to 1. */
   story: number;
+  /** Names of the prisoners freed. */
+  freed: string[];
+  creditsUsed: number;
+  /** Only for a finished castle. */
+  rank?: Rank;
 }
 
-const BOX = { width: 284, height: 128, top: 72 };
+const BOX = { width: 284, height: 121, top: 66, rowHeight: 11.5 };
 
 /** What a finished run was worth, and why. */
 export class ResultsScene extends Phaser.Scene {
@@ -57,34 +63,45 @@ export class ResultsScene extends Phaser.Scene {
   }
 
   private draw(ctx: CanvasRenderingContext2D, width: number, result: RunResult): void {
-    const { won, score, isHighest, highest, tally, story } = result;
-    drawCentered(ctx, won ? "CASTLE TAKEN!" : "GAME OVER", width, 10, GOLD, 3);
-    drawCentered(ctx, formatScore(score), width, 32, WHITE, 4);
-    drawCentered(ctx, isHighest ? "NEW HIGH SCORE!" : `HIGH SCORE ${formatScore(highest)}`, width, 58, isHighest ? GOLD : DIM, 1);
+    const { won, score, isHighest, highest, tally, story, freed, creditsUsed, rank } = result;
+    drawCentered(ctx, won ? "CASTLE TAKEN!" : "GAME OVER", width, 8, GOLD, 3);
+    drawCentered(ctx, formatScore(score), width, 28, WHITE, 4);
+    drawCentered(ctx, isHighest ? "NEW HIGH SCORE!" : `HIGH SCORE ${formatScore(highest)}`, width, 54, isHighest ? GOLD : DIM, 1);
 
     const left = Math.floor((width - BOX.width) / 2);
     drawBox(ctx, left, BOX.top, BOX.width, BOX.height);
     const minutes = Math.floor(tally.seconds / 60);
     const seconds = String(Math.floor(tally.seconds % 60)).padStart(2, "0");
     const shotsPerKill = tally.kills > 0 ? (tally.shots / tally.kills).toFixed(1) : "-";
-    const bonuses = tally.aimBonus + tally.healthBonus + tally.livesBonus + tally.speedBonus;
+    const forMedals = tally.medals * MEDAL_POINTS;
+    const forPrisoners = freed.length * PRISONER_POINTS;
     const rows: [label: string, value: string, points: number | undefined][] = [
       ["STORY FINISHED", `${Math.floor(story * 100)}%`, undefined],
-      ["ENEMIES BEATEN", `${tally.kills}/${tally.enemies}`, score - bonuses],
+      ["ENEMIES BEATEN", `${tally.kills}/${tally.enemies}`, score - bonusOf(tally) - forMedals - forPrisoners],
       ["SHOTS PER ENEMY", shotsPerKill, tally.aimBonus],
       ["HEALTH LOST", String(Math.round(tally.damageTaken)), tally.healthBonus],
       ["LIVES LOST", String(tally.livesLost), tally.livesBonus],
       ["TIME", `${minutes}:${seconds}`, tally.speedBonus],
+      ["MEDALS", `${tally.medals}/${tally.medalsHidden}`, forMedals],
+      ["PRISONERS", `${freed.length}/${tally.prisoners}`, forPrisoners],
+      ["CREDITS USED", String(creditsUsed), undefined],
     ];
     const right = (text: string, x: number, y: number, color: string) =>
       drawText(ctx, text, x - textWidth(text, 1.5), y, color, 1.5);
-    drawText(ctx, "POINTS", left + BOX.width - 14 - textWidth("POINTS", 1), BOX.top + 9, DIM, 1);
+    drawText(ctx, "POINTS", left + BOX.width - 14 - textWidth("POINTS", 1), BOX.top + 6, DIM, 1);
     rows.forEach(([label, value, points], i) => {
-      const y = BOX.top + 20 + i * 17;
+      const y = BOX.top + 14 + i * BOX.rowHeight;
       drawText(ctx, label, left + 14, y, DIM, 1.5);
       right(value, left + 188, y, WHITE);
       if (points !== undefined) right(`+${points}`, left + BOX.width - 14, y, GOLD);
     });
-    drawCentered(ctx, "BONUSES COME FROM FINISHED STAGES    ENTER: MAIN MENU", width, 208, WHITE, 1);
+    if (rank) {
+      drawText(ctx, "RANK", left + BOX.width - 40, 10, DIM, 1.5);
+      drawText(ctx, rank, left + BOX.width - 39, 22, GOLD, 7);
+    }
+    if (freed.length > 0) {
+      wrap(`FREED: ${freed.join(", ")}`, BOX.width, 1).forEach((line, i) => drawCentered(ctx, line, width, 192 + i * 8, GOLD, 1));
+    }
+    drawCentered(ctx, "BONUSES COME FROM FINISHED STAGES    ENTER: MAIN MENU", width, 213, WHITE, 1);
   }
 }

@@ -15,8 +15,10 @@ import {
   touches,
   withLuck,
 } from "./combat";
-import { canBeHit, hitWithBullet, hurtGate, type Target } from "./damage";
+import { canBeHit, hitWithWeapon, hurtGate } from "./damage";
+import { createCrates, createPrisoners, hurtCrate, stepFinds, touchesCrate, type Crate, type Pickup, type Prisoner } from "./finds";
 import type { GunId } from "./guns";
+import { KNIFE_SECONDS, useKnife } from "./knife";
 import { addTallies, awardBonuses, bonusOf, newTally, type Tally } from "./score";
 import { createSoldiers, shieldIsUp, stepSoldier, type Soldier } from "./soldiers";
 import { floorBelow, groundAt, HALF_WIDTH, type GateSpawn, type SoldierKind, type Stage } from "./stage";
@@ -56,6 +58,8 @@ export interface Hero {
   shotTimer: number;
   /** Counts down from each shot, for drawing. */
   firingTimer: number;
+  /** Counts down from each stab, for drawing. */
+  knifeTimer: number;
   shotsFired: number;
   /** Faster fire after a kill, and the wait between explosive hits. Both need an upgrade. */
   rhythmTimer: number;
@@ -79,9 +83,9 @@ export interface Bullet {
   /** The rest is only for the hero's bullets. */
   critical?: boolean;
   gun?: GunId;
-  /** How many more enemies it can pass through, and those it has struck. */
+  /** How many more enemies and crates it can pass through, and those it has struck. */
   pierce?: number;
-  struck?: Target[];
+  struck?: object[];
 }
 
 export interface Grenade {
@@ -101,10 +105,9 @@ export interface Grenade {
 
 export type Attacker = SoldierKind | "commander" | "mortar";
 
-
 /** An attack that has just begun, for sound. Added and cleared in the same way as impacts. */
 export interface AttackStart {
-  by: Attacker | "bomb";
+  by: Attacker | "bomb" | "knife";
   x: number;
   y: number;
 }
@@ -126,13 +129,22 @@ export interface Impact {
     | "ground"
     | "wall"
     | "explosion"
-    | "burst";
+    | "burst"
+    | "crate"
+    | "crateBroken"
+    | "medal"
+    | "bombs"
+    | "freed";
   /** Health lost, and by whom. */
   damage?: number;
   critical?: boolean;
   target?: object;
   /** The size of an explosion. */
   radius?: number;
+  /** What a find brought: points, or a number of bombs. */
+  points?: number;
+  /** The prisoner who was freed. */
+  name?: string;
 }
 
 /** What a saved run needs: where the hero returns, and the lives and score held on getting there. */
@@ -143,21 +155,32 @@ export interface RunProgress {
   /** What was counted in this stage so far, and in the stages before it. Older saved runs have neither. */
   tally?: Tally;
   total?: Tally;
+  /** Credits left, and the prisoners freed during the run. Older saved runs have neither. */
+  credits?: number;
+  freed?: string[];
 }
 
 export interface World {
   stage: Stage;
-  status: "playing" | "gameOver" | "cleared";
+  /** With the last life lost, the game waits for the player to use a credit or give up. */
+  status: "playing" | "offeringCredit" | "gameOver" | "cleared";
   hero: Hero;
   soldiers: Soldier[];
   commander: Commander | undefined;
   /** The gates still standing. */
   gates: GateSpawn[];
+  /** The crates still whole, and what has fallen out of the others. */
+  crates: Crate[];
+  pickups: Pickup[];
+  prisoners: Prisoner[];
+  /** Names of the prisoners freed during the whole run. */
+  freed: string[];
   bullets: Bullet[];
   grenades: Grenade[];
   impacts: Impact[];
   attacks: AttackStart[];
   lives: number;
+  credits: number;
   score: number;
   tally: Tally;
   total: Tally;
@@ -182,6 +205,7 @@ const COYOTE_SECONDS = 0.08;
 const JUMP_BUFFER_SECONDS = 0.1;
 
 export const FIRING_SECONDS = 0.07;
+export const STAB_SECONDS = 0.16;
 /** How far to the side an extra bullet flies, in degrees. */
 const EXTRA_BULLET_ANGLE = 5;
 /** Health given back at each checkpoint. */
@@ -189,6 +213,7 @@ const CHECKPOINT_HEALTH = 50;
 
 const SAFE_SECONDS = 2;
 export const STARTING_LIVES = 3;
+export const STARTING_CREDITS = 3;
 /** How far in front of a gate the hero has to stop, which leaves room for the rifle. */
 const GATE_DISTANCE = 24;
 
@@ -209,6 +234,7 @@ function createHero(stage: Stage, x: number, safeTimer: number, stats: Stats): H
     safeTimer,
     shotTimer: 0,
     firingTimer: 0,
+    knifeTimer: 0,
     shotsFired: 0,
     rhythmTimer: 0,
     burstTimer: 0,
@@ -238,7 +264,10 @@ export function createWorld(
 ): World {
   const stats = statsFor(loadout);
   const progress = saved ?? { checkpoint: stage.checkpoints[0] ?? 40, lives: STARTING_LIVES, score: 0 };
-  const soldiers = createSoldiers(stage, (spawn) => !saved || spawn.x > saved.checkpoint);
+  const isAhead = ({ x }: { x: number }) => !saved || x > saved.checkpoint;
+  const soldiers = createSoldiers(stage, isAhead);
+  const crates = createCrates(stage, isAhead);
+  const prisoners = createPrisoners(stage, isAhead);
   const commander = createCommander(stage);
   return {
     stage,
@@ -247,14 +276,23 @@ export function createWorld(
     soldiers,
     commander,
     gates: (stage.gates ?? []).filter(({ x }) => x > progress.checkpoint).map((gate) => ({ ...gate })),
+    crates,
+    pickups: [],
+    prisoners,
+    freed: progress.freed ?? [],
     bullets: [],
     grenades: [],
     impacts: [],
     attacks: [],
     lives: progress.lives,
+    credits: progress.credits ?? STARTING_CREDITS,
     score: progress.score,
-    tally: progress.tally ? { ...progress.tally } : newTally(soldiers.length + (commander ? 1 : 0)),
-    total: progress.total ?? newTally(),
+    // Runs saved by older versions didn't count everything, so the rest is filled in.
+    tally: {
+      ...newTally({ enemies: soldiers.length + (commander ? 1 : 0), medalsHidden: crates.length, prisoners: prisoners.length }),
+      ...progress.tally,
+    },
+    total: { ...newTally(), ...progress.total },
     stats,
     gun: loadout.gun,
     bombs: stats.bombs,
@@ -270,6 +308,8 @@ export function progressInto(next: Stage, world: World): RunProgress {
     lives: Math.max(world.lives, STARTING_LIVES),
     score: world.score,
     total: addTallies(world.total, world.tally),
+    credits: world.credits,
+    freed: world.freed,
   };
 }
 
@@ -287,6 +327,7 @@ export function stepWorld(world: World, input: Input, dt: number): void {
   if (world.commander) stepCommander(world, world.commander, dt);
   stepBullets(world, dt);
   stepGrenades(world, dt);
+  stepFinds(world, dt);
   if (hasCleared(world)) {
     world.status = "cleared";
     awardBonuses(world.tally);
@@ -307,9 +348,28 @@ function stepDeath(world: World, dt: number): void {
   fall(world.stage, world.hero, dt);
   if (world.hero.respawnTimer > 0) return;
   if (world.lives === 0) {
-    world.status = "gameOver";
+    world.status = world.credits > 0 ? "offeringCredit" : "gameOver";
     return;
   }
+  returnToCheckpoint(world);
+}
+
+/** Uses a credit to carry on from the latest checkpoint, with full lives and all upgrades. */
+export function useCredit(world: World): void {
+  if (world.status !== "offeringCredit") return;
+  world.credits -= 1;
+  world.lives = STARTING_LIVES;
+  world.status = "playing";
+  // Saved at once, so that closing the game doesn't bring the credit back.
+  world.progress = { ...world.progress, lives: world.lives, credits: world.credits };
+  returnToCheckpoint(world);
+}
+
+export function declineCredit(world: World): void {
+  if (world.status === "offeringCredit") world.status = "gameOver";
+}
+
+function returnToCheckpoint(world: World): void {
   world.hero = createHero(world.stage, world.progress.checkpoint, SAFE_SECONDS, world.stats);
   world.bombs = world.stats.bombs;
   world.bullets = [];
@@ -318,7 +378,7 @@ function stepDeath(world: World, dt: number): void {
 
 function stepHero(world: World, input: Input, dt: number): void {
   const { hero, stage, stats } = world;
-  for (const timer of ["safeTimer", "hurtTimer", "firingTimer", "rhythmTimer", "burstTimer"] as const) {
+  for (const timer of ["safeTimer", "hurtTimer", "firingTimer", "knifeTimer", "rhythmTimer", "burstTimer"] as const) {
     hero[timer] = Math.max(0, hero[timer] - dt);
   }
   hero.shotTimer = Math.max(-dt, hero.shotTimer - dt);
@@ -355,18 +415,25 @@ function stepHero(world: World, input: Input, dt: number): void {
   // Rounding can leave a trace of time on the timer.
   if (input.shoot && hero.shotTimer < 1e-6) {
     const rhythm = hero.rhythmTimer > 0 ? 1 + stats.rhythmBonus : 1;
-    hero.shotTimer += 1 / (stats.shotsPerSecond * rhythm);
-    fireGun(world);
+    // Point-blank shooting becomes a knife attack.
+    if (useKnife(world, () => drawCritical(world))) {
+      hero.knifeTimer = STAB_SECONDS;
+      hero.shotTimer += KNIFE_SECONDS / rhythm;
+    } else {
+      hero.shotTimer += 1 / (stats.shotsPerSecond * rhythm);
+      fireGun(world);
+    }
   }
   if (input.bomb && !hero.bombHeld) throwBomb(world);
   hero.bombHeld = input.bomb;
 
   for (const checkpoint of stage.checkpoints) {
     if (hero.x >= checkpoint && checkpoint > world.progress.checkpoint) {
-      const { lives, score, tally, total } = world;
-      world.progress = { checkpoint, lives, score, tally: { ...tally }, total };
+      const { lives, score, tally, total, credits, freed } = world;
+      world.progress = { checkpoint, lives, score, tally: { ...tally }, total, credits, freed };
       hero.health = Math.min(stats.maxHealth, hero.health + CHECKPOINT_HEALTH);
-      world.bombs = stats.bombs;
+      // Bombs out of crates can exceed what the hero usually carries.
+      world.bombs = Math.max(world.bombs, stats.bombs);
     }
   }
 }
@@ -385,14 +452,19 @@ function fall(stage: Stage, hero: Hero, dt: number): void {
   }
 }
 
+/** Counts a shot or stab, and draws its luck. */
+function drawCritical({ hero, stats, random }: World): boolean {
+  hero.shotsFired += 1;
+  const isLucky = stats.luckyShot > 0 && hero.shotsFired % stats.luckyShot === 0;
+  return random() < stats.criticalChance || isLucky;
+}
+
 /** Fires every bullet of one shot. Luck is drawn once per shot, so a shotgun's pellets are critical together. */
 function fireGun(world: World): void {
   const { hero, stats, gun, random } = world;
   hero.firingTimer = FIRING_SECONDS;
-  hero.shotsFired += 1;
   world.tally.shots += 1;
-  const isLucky = stats.luckyShot > 0 && hero.shotsFired % stats.luckyShot === 0;
-  const critical = random() < stats.criticalChance || isLucky;
+  const critical = drawCritical(world);
   const multiplier = critical ? stats.criticalMultiplier : 1;
 
   const fire = (degrees: number, damage: number) => {
@@ -452,7 +524,10 @@ function stepBullets(world: World, dt: number): void {
     if (bullet.life <= 0) continue;
     if (bullet.y > groundAt(world.stage, bullet.x)) strike(world, bullet, "ground");
     else if (hitGate(world, bullet)) continue;
-    else if (bullet.from === "hero") hitEnemy(world, bullet);
+    else if (bullet.from === "hero") {
+      hitCrate(world, bullet);
+      if (bullet.life > 0) hitEnemy(world, bullet);
+    }
     else hitHero(world, bullet);
   }
 }
@@ -472,6 +547,21 @@ function hitHero(world: World, bullet: Bullet): void {
   hurtHero(world, bullet.x, bullet.y, bullet.damage);
 }
 
+function hitCrate(world: World, bullet: Bullet): void {
+  const struck = (bullet.struck ??= []);
+  const crate = world.crates.find((candidate) => touchesCrate(bullet, candidate) && !struck.includes(candidate));
+  if (!crate) return;
+  pass(bullet, crate);
+  hurtCrate(world, crate, bullet.damage, bullet.y);
+}
+
+/** Uses up some of what a bullet can still pierce, and stops it if nothing is left. */
+function pass(bullet: Bullet, struck: object): void {
+  (bullet.struck ??= []).push(struck);
+  bullet.pierce = (bullet.pierce ?? 0) - 1;
+  if (bullet.pierce < 0) bullet.life = 0;
+}
+
 /** A bullet strikes the first enemy in its way, then flies on if it can still pierce. */
 function hitEnemy(world: World, bullet: Bullet): void {
   const { commander } = world;
@@ -486,10 +576,8 @@ function hitEnemy(world: World, bullet: Bullet): void {
     strike(world, bullet, "shield");
     return;
   }
-  struck.push(enemy);
-  bullet.pierce = (bullet.pierce ?? 0) - 1;
-  if (bullet.pierce < 0) bullet.life = 0;
-  hitWithBullet(world, enemy, bullet);
+  pass(bullet, enemy);
+  hitWithWeapon(world, enemy, bullet);
 }
 
 function strike(world: World, bullet: Bullet, on: Impact["on"]): void {

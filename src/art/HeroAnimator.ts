@@ -106,7 +106,9 @@ export class HeroAnimator {
       if (hero.crouching && this.crouched > CROUCH_SECONDS) upper = "kneel";
       else if (running) upper = "run";
     }
-    if (this.swinging > 0 && !firing) {
+    if (hero.knifeTimer > 0) {
+      upper = "stab";
+    } else if (this.swinging > 0 && !firing) {
       upper = this.aim === "up" || this.lastAim === "up" ? "raisedHalf" : "loweredHalf";
     }
     return { legs: this.legs(hero, running), upper, firing, tail: this.tail(hero, running) };

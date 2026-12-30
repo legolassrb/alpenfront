@@ -21,7 +21,7 @@ function step(world: World, input: Partial<Input>, seconds: number): void {
 }
 
 function bonus(played: Partial<Tally>): Tally {
-  const tally = { ...newTally(10), kills: 10, shots: 20, shotsNeeded: 20, seconds: 30, ...played };
+  const tally = { ...newTally({ enemies: 10 }), kills: 10, shots: 20, shotsNeeded: 20, seconds: 30, ...played };
   awardBonuses(tally);
   return tally;
 }
@@ -70,7 +70,7 @@ describe("score", () => {
 
     const next = createWorld(stage, progressInto(stage, world));
     expect(next.total).toEqual(world.tally);
-    expect(next.tally).toEqual(newTally(1));
+    expect(next.tally).toEqual(newTally({ enemies: 1 }));
     expect(addTallies(next.total, next.tally).enemies).toBe(2);
   });
 

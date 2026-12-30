@@ -52,6 +52,9 @@ _Avoid_: HP, energy
 **Critical hit**:
 A lucky shot that does double damage or more.
 
+**Knife**:
+What the **Hero** uses instead of the **Gun** on anything within arm's reach.
+
 **Bomb**:
 What the **Hero** throws, once an **Upgrade** allows it. The Legion throws grenades.
 
@@ -109,7 +112,11 @@ _Avoid_: Comic, cutscene, cinematic
 One shot of a **Story**, with its own place, actors and line of text.
 
 **Medal**:
-A hidden collectible worth points.
+A collectible worth points, hidden in a **Crate**.
+
+**Crate**:
+A wooden box with a star that breaks when hit. It holds a **Medal**, and sometimes **Bombs**.
+_Avoid_: Box, barrel
 
 **Rank**:
-The grade from C to S given for a finished **Castle**.
+The grade from C to S given for a finished **Castle**, from its bonuses, **Medals** and **Prisoners**. **Credits** used lower it.

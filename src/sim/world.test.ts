@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STEP_SECONDS } from "../config";
 import { GROUND_Y, type Stage } from "./stage";
-import { createWorld, stepWorld, type Input, type World } from "./world";
+import { createWorld, declineCredit, stepWorld, type Input, type World } from "./world";
 
 const idle: Input = { left: false, right: false, up: false, down: false, jump: false, shoot: false, bomb: false };
 const rifleman = (x: number) => ({ x });
@@ -113,10 +113,11 @@ describe("lives", () => {
     expect(world.hero.x).toBe(300);
   });
 
-  it("ends the game when the last life is lost", () => {
+  it("ends the game when the last life is lost and no credit is used", () => {
     const world = createWorld(stageWith({ soldiers: [rifleman(200)] }));
     play(world, 90);
-    expect(world.lives).toBe(0);
+    expect(world).toMatchObject({ lives: 0, credits: 3, status: "offeringCredit" });
+    declineCredit(world);
     expect(world.status).toBe("gameOver");
   });
 
