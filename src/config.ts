@@ -15,6 +15,12 @@ export const CHARACTER_DETAIL = 4;
 /** The simulation always advances in fixed steps, so it plays the same on any display. */
 export const STEP_SECONDS = 1 / 60;
 
+/** Where the published game keeps the scoreboard shared by all players. While empty, scores stay in the browser. */
+const PUBLISHED_SCOREBOARD = "";
+/** A game run with `npm run dev` stays off the players' scoreboard, unless it is given one of its own. */
+export const SCOREBOARD_URL: string =
+  import.meta.env.VITE_SCOREBOARD_URL ?? (import.meta.env.PROD ? PUBLISHED_SCOREBOARD : "");
+
 export function screenWidthFor(windowWidth: number, windowHeight: number): number {
   const width = Math.round((SCREEN_HEIGHT * windowWidth) / Math.max(windowHeight, 1));
   return Math.min(Math.max(width, MIN_SCREEN_WIDTH), MAX_SCREEN_WIDTH);

@@ -16,6 +16,8 @@ Phaser, TypeScript and Vite, with Vitest for tests.
 - `src/scenes/`: Phaser scenes, which read the keyboard, step the simulation and draw the result
 - `src/ui/`: menus and dialogs, shown through `PanelStack`
 - `src/profile/`: looks, keys, options, the high score and the saved run, kept in the browser
+- `src/online/`: `Scoreboard`, which sends finished runs to the shared scoreboard and fetches the best
+- `scoreboard/`: the shared scoreboard itself, a Cloudflare Worker published on its own (see its README)
 - `src/audio/`: `Jukebox`, which loads and plays all music and sound
 - `src/art/`: pixel art, the animated story and lettering, drawn in code
 - `src/config.ts`: screen size, drawing detail and simulation step. Positions are in units, and the camera enlarges them to the canvas (`useUnits`)

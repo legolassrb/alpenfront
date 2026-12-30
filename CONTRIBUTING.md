@@ -41,7 +41,8 @@ Saved runs, scores and settings live in players' browsers. A new version must st
        git push origin v0.4.0
        gh release create v0.4.0 --title "Alpenfront 0.4.0" --notes "What the changelog says"
 
-6. Open the published game and check the version in the corner of the landing screen.
+6. If `scoreboard/` changed, publish it too, as its [README](scoreboard/README.md) says.
+7. Open the published game and check the version in the corner of the landing screen.
 
 Tags are never moved or reused. A mistake in a release gets a new patch version.
 

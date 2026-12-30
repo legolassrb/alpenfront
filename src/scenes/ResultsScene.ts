@@ -3,6 +3,7 @@ import { drawText, textWidth, wrap } from "../art/lettering";
 import { centerTitleScenery, createTitleScenery } from "../art/scenery";
 import { Weather } from "../art/Weather";
 import { SCREEN_HEIGHT, viewWidth } from "../config";
+import { scoreboard } from "../online/current";
 import { ENTER, ESCAPE } from "../profile/controls";
 import { MEDAL_POINTS, PRISONER_POINTS } from "../sim/finds";
 import { bonusOf, type Rank, type Tally } from "../sim/score";
@@ -13,6 +14,7 @@ import { useUnits } from "../ui/ScreenLayer";
 
 export interface RunResult {
   won: boolean;
+  name: string;
   score: number;
   isHighest: boolean;
   /** The best score, including this one. */
@@ -32,6 +34,8 @@ const BOX = { width: 284, height: 121, top: 66, rowHeight: 13 };
 /** What a finished run was worth, and why. */
 export class ResultsScene extends Phaser.Scene {
   private weather!: Weather;
+  /** Among all players, once the shared scoreboard has answered. */
+  private place: number | undefined;
 
   constructor() {
     super("results");
@@ -39,6 +43,7 @@ export class ResultsScene extends Phaser.Scene {
 
   create(result: RunResult): void {
     useUnits(this);
+    this.place = undefined;
     createTitleScenery(this);
     this.add.rectangle(0, 0, 2000, SCREEN_HEIGHT, 0x14122b, 0.5).setOrigin(0);
     this.weather = new Weather(this);
@@ -54,7 +59,16 @@ export class ResultsScene extends Phaser.Scene {
     });
     const redraw = () => panels.redraw();
     this.scale.on("resize", redraw);
-    this.events.once("shutdown", () => this.scale.off("resize", redraw));
+    let isShown = true;
+    this.events.once("shutdown", () => {
+      isShown = false;
+      this.scale.off("resize", redraw);
+    });
+    void scoreboard.placeOf(result.name).then((place) => {
+      if (!isShown) return;
+      this.place = place;
+      redraw();
+    });
   }
 
   override update(time: number): void {
@@ -66,7 +80,9 @@ export class ResultsScene extends Phaser.Scene {
     const { won, score, isHighest, highest, tally, story, freed, creditsUsed, rank } = result;
     drawCentered(ctx, won ? "CASTLE TAKEN!" : "GAME OVER", width, 8, GOLD, 3);
     drawCentered(ctx, formatScore(score), width, 28, WHITE, 4);
-    drawCentered(ctx, isHighest ? "NEW HIGH SCORE!" : `HIGH SCORE ${formatScore(highest)}`, width, 54, isHighest ? GOLD : DIM, 1);
+    const record = isHighest ? "YOUR NEW HIGH SCORE!" : `YOUR HIGH SCORE ${formatScore(highest)}`;
+    const place = this.place === undefined ? "" : `    NUMBER ${this.place} OF ALL PLAYERS`;
+    drawCentered(ctx, record + place, width, 54, isHighest ? GOLD : DIM, 1);
 
     const left = Math.floor((width - BOX.width) / 2);
     drawBox(ctx, left, BOX.top, BOX.width, BOX.height);

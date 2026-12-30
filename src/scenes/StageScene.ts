@@ -8,6 +8,7 @@ import { WorldView } from "../art/WorldView";
 import { Jukebox, type Music } from "../audio/Jukebox";
 import { snapToCanvas, STEP_SECONDS, viewWidth } from "../config";
 import { ACTIONS, ENTER, ESCAPE, keyName, type Action } from "../profile/controls";
+import { scoreboard } from "../online/current";
 import { profile } from "../profile/current";
 import { DEFAULT_NAME } from "../profile/look";
 import type { SavedRun } from "../profile/profile";
@@ -191,10 +192,12 @@ export class StageScene extends Phaser.Scene {
     const tally = addTallies(this.world.total, this.world.tally);
     const won = status === "cleared";
     const creditsUsed = STARTING_CREDITS - credits;
-    const isHighest = profile.recordScore({ score, name: this.run.look.name || DEFAULT_NAME, gun, story: this.story });
+    const name = this.run.look.name || DEFAULT_NAME;
+    const isHighest = profile.recordScore({ score, name, gun, story: this.story });
+    void scoreboard.send();
     const highest = profile.scores[0]?.score ?? score;
     const rank = won ? rankOf(tally, freed.length, creditsUsed, CASTLE.length) : undefined;
-    this.result = { won, score, isHighest, highest, tally, story: this.story, freed, creditsUsed, rank };
+    this.result = { won, name, score, isHighest, highest, tally, story: this.story, freed, creditsUsed, rank };
   }
 
   /** Tells how the run ended, then shows what it was worth. */
