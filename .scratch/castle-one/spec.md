@@ -52,10 +52,11 @@ One polished castle of about 12-18 minutes. The player creates a look, chooses a
 - Three upgrades are drawn at random from a pool of 25 after the opening and each of the first nine stages. They last until game over. Bombs are always in the first offer, and upgrades that improve bombs need them first. The pool is in `src/sim/upgrades.ts`.
 - Enemies: rifleman, grenade thrower, shield soldier, a fixed machine-gun nest, and an armored guard inside the castle.
 - The boss is the Legion's commander in steam-powered armor, in the throne room.
+- The opening and the first nine stages are 3,000 to 3,440 units long, with a checkpoint at least every 780. The gates and the clock tower lead mostly up, the cellars down, and the hallway and the library straight ahead. The path, the armory, the stairs and the ramparts go both up and down, and the courtyard has low terraces. The time and damage that the bonuses allow grow with a stage's length.
 - The ground can slope. Rock outcrops can be jumped onto from below and never block the way.
 - Shots pass at head height, so crouching dodges them unless the shooter is clearly higher or lower.
 - Hits cause sparks, a very short freeze and a slight screen shake, which Options can turn off.
-- Every crate drops a medal, and some also drop 2 bombs for a hero with the Bomb Belt. Crates never block the way. Each stage before the throne room has three crates and one prisoner, who is freed by reaching them.
+- Every crate drops a medal, and some also drop 2 bombs for a hero with the Bomb Belt. Crates never block the way. Each stage before the throne room has five crates and one prisoner, who is freed by reaching them.
 - The knife hits everything within arm's reach, shields or not. It does at least 60 damage, and always more than the gun would in the same time.
 - A credit returns the hero to the latest checkpoint with full health, keeping score and upgrades. It is offered for 10 seconds.
 - A medal gives 250 points and a prisoner 500. The rank weighs bonuses at 70%, medals and prisoners at 15% each, and loses 10% per credit used. An S needs a run without credits. The numbers are in `src/sim/score.ts`.

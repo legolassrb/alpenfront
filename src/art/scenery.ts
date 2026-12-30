@@ -1,6 +1,7 @@
 import type * as Phaser from "phaser";
 import { MAX_SCREEN_WIDTH, SCENERY_DETAIL, SCREEN_HEIGHT, viewWidth } from "../config";
 import { GROUND_Y, groundAt, type Stage } from "../sim/stage";
+import { drawHay, drawWagon } from "./furnishings";
 import type { Lamp } from "./Lights";
 import { addImage, FINE, INK, mix, noise, Pixels, ramp, scatter, snap, type Color } from "./pixels";
 
@@ -14,18 +15,6 @@ const LAYERS: { key: string; scroll: number; draw: (pixels: Pixels) => void }[] 
   { key: "near-pines", scroll: 0.6, draw: (p) => drawForest(p, NEAR_PINES) },
 ];
 
-/** Decoration along the mountain path, by position. None of it blocks the hero. */
-const CABINS = [118, 1102];
-const FENCES = [20, 492, 655, 905, 1662, 1826];
-const ROCKS = [225, 352, 600, 742, 1010, 1236, 1486, 1590, 1786];
-const SIGNPOSTS = [90, 1296];
-const LANTERNS = [214, 560, 1000, 1190, 1348, 1745];
-const SHRINES = [306, 1500];
-const BARRELS = [84, 1078];
-const WOODPILES = [660, 1196];
-const SLEDS = [508];
-const STUMPS = [385, 840, 1300, 1735];
-const GRASS = Array.from({ length: 46 }, (_, i) => Math.floor(20 + i * 41 + scatter(i + 61) * 26));
 const PINE_SPACING = 74;
 const PINE_SCROLL = 0.8;
 const FOREGROUND_SCROLL = 1.35;
@@ -33,6 +22,36 @@ const FOREGROUND_DEPTH = 20;
 
 const PINE_FRAMES = 5;
 const PINE_VARIANTS = 3;
+
+/** One kind of object to place along a stage, and how much room it takes. */
+export type Placing = readonly [width: number, place: (x: number) => void];
+
+/** Sets objects out along a stage in turn, with uneven gaps, on level ground and clear of the gates. */
+export function spread(stage: Stage, gap: number, start: number, placings: Placing[]): void {
+  let x = start;
+  for (let i = 0; ; i++) {
+    const [width, place] = placings[i % placings.length]!;
+    const isClear = () =>
+      Math.abs(groundAt(stage, x) - groundAt(stage, x + width)) < 3 &&
+      !(stage.gates ?? []).some((gate) => x + width > gate.x - 54 && x < gate.x + 54);
+    while (!isClear() && x < stage.width) x += 4;
+    if (x + width > stage.width - 6) return;
+    place(Math.round(x));
+    x += width + gap * (0.5 + scatter(i * 3 + start));
+  }
+}
+
+/** How far the hero usually is from the left edge of the picture. */
+const HERO_AT = 160;
+
+/**
+ * How far to raise or lower something in a background layer, given its position there,
+ * so that it stays in view as the ground rises and falls.
+ */
+export function layerLevel(stage: Stage, scroll: number, x: number): number {
+  const at = Math.min(stage.width, Math.max(0, (x - HERO_AT * (1 - scroll)) / scroll));
+  return Math.min(0, groundAt(stage, at) - GROUND_Y) * scroll;
+}
 
 /** The parts of a stage's scenery that move or give light. */
 export interface StageScenery {
@@ -47,8 +66,8 @@ export interface StageScenery {
 }
 
 export function createPathScenery(scene: Phaser.Scene, stage: Stage): StageScenery {
-  addLayers(scene, stage);
-  const sway = addSwayingPines(scene, stage);
+  addLayers(scene, stage, { climbs: true });
+  const sway = addSwayingPines(scene, stage, true);
 
   const crags = stage.ledges.map((ledge, index) => ({ ledge, index })).sort((a, b) => a.ledge.y - b.ledge.y);
   for (const { ledge, index } of crags) {
@@ -64,18 +83,40 @@ export function createPathScenery(scene: Phaser.Scene, stage: Stage): StageScene
     addPicture(scene, key, x, top, width, height, draw);
     return top;
   };
-  const cabins = CABINS.map((x) => ({ x, top: stand("cabin", x, 84, 68, drawCabin) }));
-  const fences = FENCES.map((x) => ({ x: x + 6, y: stand("fence", x, 62, 20, drawFence) }));
-  SIGNPOSTS.forEach((x) => stand("signpost", x, 26, 34, drawSignpost));
-  const shrines = SHRINES.map((x) => ({ x, top: stand("shrine", x, 22, 46, drawShrine) }));
-  BARRELS.forEach((x) => stand("barrels", x, 34, 32, drawBarrels));
-  WOODPILES.forEach((x) => stand("woodpile", x, 40, 24, drawWoodpile));
-  SLEDS.forEach((x) => stand("sled", x, 42, 20, drawSled));
-  STUMPS.forEach((x) => stand("stump", x, 24, 18, drawStump));
-  const lanterns = LANTERNS.map((x) => ({ x, top: stand("lantern", x, 16, 48, drawLantern) }));
-  ROCKS.forEach((x, i) => stand(`rock-${i % 3}`, x, 34, 20, (p) => drawRock(p, i % 3)));
+  const cabins: { x: number; top: number }[] = [];
+  const fences: { x: number; y: number }[] = [];
+  const shrines: { x: number; top: number }[] = [];
+  const lanterns: { x: number; top: number }[] = [];
+  const cabin = (x: number) => cabins.push({ x, top: stand("cabin", x, 84, 68, drawCabin) });
+  const fence = (x: number) => fences.push({ x: x + 6, y: stand("fence", x, 62, 20, drawFence) });
+  const shrine = (x: number) => shrines.push({ x, top: stand("shrine", x, 22, 46, drawShrine) });
+  const lantern = (x: number) => lanterns.push({ x, top: stand("lantern", x, 16, 48, drawLantern) });
+  // Trees by the wayside stand among the hills. The rows behind them pass more slowly.
+  for (let i = 0, x = 60; x < stage.width - 60; i++, x += 120 + scatter(i + 23) * 150) {
+    const variant = i % PINE_VARIANTS;
+    addImage(scene, x, groundAt(stage, x) + 5, `pine-${variant}-2`, 0.8).setOrigin(0.5, 1);
+  }
+  spread(stage, 34, 20, [
+    [62, fence],
+    [34, (x) => stand("barrels", x, 34, 32, drawBarrels)],
+    [84, cabin],
+    [16, lantern],
+    [26, (x) => stand("signpost", x, 26, 34, drawSignpost)],
+    [40, (x) => stand("woodpile", x, 40, 24, drawWoodpile)],
+    [22, shrine],
+    [24, (x) => stand("stump", x, 24, 18, drawStump)],
+    [66, (x) => stand("wagon", x, 66, 46, drawWagon)],
+    [16, lantern],
+    [42, (x) => stand("sled", x, 42, 20, drawSled)],
+    [48, (x) => stand("hay", x, 48, 30, drawHay)],
+  ]);
+  for (let i = 0, x = 120; x < stage.width - 40; i++, x += 90 + scatter(i + 5) * 130) {
+    stand(`rock-${i % 3}`, x, 34, 20, (p) => drawRock(p, i % 3));
+  }
   addPicture(scene, "ground", 0, 0, stage.width, SCREEN_HEIGHT + 6, (p) => drawGround(p, (x) => groundAt(stage, x)));
-  GRASS.forEach((x, i) => stand(`grass-${i % 3}`, x, 12, 12, (p) => drawGrass(p, i % 3)));
+  for (let i = 0, x = 20; x < stage.width - 20; i++, x += 28 + scatter(i + 61) * 26) {
+    stand(`grass-${i % 3}`, x, 12, 12, (p) => drawGrass(p, i % 3));
+  }
 
   addForeground(scene, stage);
 
@@ -96,7 +137,7 @@ export function createPathScenery(scene: Phaser.Scene, stage: Stage): StageScene
 }
 
 /** Adds the nearest row of pines, and returns how to move them in the wind. */
-function addSwayingPines(scene: Phaser.Scene, stage: Stage): (time: number) => void {
+function addSwayingPines(scene: Phaser.Scene, stage: Stage, climbs = false): (time: number) => void {
   const width = 70;
   for (let variant = 0; variant < PINE_VARIANTS; variant++) {
     for (let frame = 0; frame < PINE_FRAMES; frame++) {
@@ -112,7 +153,9 @@ function addSwayingPines(scene: Phaser.Scene, stage: Stage): (time: number) => v
   const pines = Array.from({ length: count }, (_, i) => {
     const variant = Math.floor(scatter(i + 12) * PINE_VARIANTS);
     const x = Math.round(i * PINE_SPACING + scatter(i + 40) * 44);
-    const image = addImage(scene, x, GROUND_Y + 8, `pine-${variant}-2`).setOrigin(0.5, 1).setScrollFactor(PINE_SCROLL, 1);
+    const image = addImage(scene, x, GROUND_Y + 8 + (climbs ? layerLevel(stage, PINE_SCROLL, x) : 0), `pine-${variant}-2`)
+      .setOrigin(0.5, 1)
+      .setScrollFactor(PINE_SCROLL, climbs ? PINE_SCROLL : 1);
     return { image, variant };
   });
   return (time) =>
@@ -136,7 +179,7 @@ export function addValley(
   stage: Stage,
   { castle = "far", cabins = [], lanterns = [] }: ValleyParts,
 ): Pick<StageScenery, "sway" | "lamps" | "chimneys"> {
-  addLayers(scene, stage, castle === "far");
+  addLayers(scene, stage, { castle: castle === "far" });
   if (castle === "near") {
     addPicture(scene, "story-near-castle", 300, 20, 190, 190, (p) => drawCastle(p, 14, 160, 1.6), 0.3);
   }
@@ -154,10 +197,11 @@ export function addValley(
   };
 }
 
-function addLayers(scene: Phaser.Scene, stage: Stage, castle = true): void {
+/** On a path that climbs, far layers sink more slowly than the ground as the camera rises. */
+function addLayers(scene: Phaser.Scene, stage: Stage, { castle = true, climbs = false } = {}): void {
   for (const { key, scroll, draw } of LAYERS) {
     if (!castle && key === "castle-hills") continue;
-    addPicture(scene, key, 0, 0, Math.ceil(MAX_SCREEN_WIDTH + stage.width * scroll), SCREEN_HEIGHT, draw, scroll);
+    addPicture(scene, key, 0, 0, Math.ceil(MAX_SCREEN_WIDTH + stage.width * scroll), SCREEN_HEIGHT, draw, scroll, 0, climbs ? scroll : 1);
   }
 }
 
@@ -173,12 +217,12 @@ function addForeground(scene: Phaser.Scene, stage: Stage): void {
   const length = stage.width * FOREGROUND_SCROLL;
   for (let i = 0; i * 430 < length; i++) {
     const x = 150 + i * 430 + scatter(i + 70) * 120;
-    addPicture(scene, `bough-${i % 2}`, x, -9, 104, 48, (p) => drawBough(p, i % 2), FOREGROUND_SCROLL, FOREGROUND_DEPTH);
+    addPicture(scene, `bough-${i % 2}`, x, -9, 104, 48, (p) => drawBough(p, i % 2), FOREGROUND_SCROLL, FOREGROUND_DEPTH, 0);
   }
   for (let i = 0; i * 260 < length; i++) {
     const x = i * 260 + scatter(i + 90) * 130;
     const top = SCREEN_HEIGHT - 20;
-    addPicture(scene, `bush-${i % 3}`, x, top, 86, 26, (p) => drawBush(p, i % 3), FOREGROUND_SCROLL, FOREGROUND_DEPTH);
+    addPicture(scene, `bush-${i % 3}`, x, top, 86, 26, (p) => drawBush(p, i % 3), FOREGROUND_SCROLL, FOREGROUND_DEPTH, 0);
   }
 }
 

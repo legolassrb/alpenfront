@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { STEP_SECONDS } from "../config";
-import { CASTLE, type CastleStage } from "./castle";
+import { CASTLE, type CastleStage, type StageId } from "./castle";
 import { COMMANDER_HEALTH } from "./commander";
 import { bonusOf } from "./score";
-import { groundAt } from "./stage";
+import { groundAt, type Stage } from "./stage";
 import { createWorld, progressInto, stepWorld, type Input, type World } from "./world";
 
 const idle: Input = { left: false, right: false, up: false, down: false, jump: false, shoot: false, bomb: false };
@@ -28,6 +28,24 @@ describe("castle", () => {
     world.soldiers = [];
     play(world, 60, () => ({ right: true, shoot: true }));
     expect(world.status).toBe("cleared");
+  });
+
+  it("leads uphill, downhill and straight ahead", () => {
+    const slopes = ({ ground }: Stage) => ground.slice(1).map(({ y }, i) => ground[i]!.y - y);
+    const stageOf = (id: StageId) => CASTLE.find((place) => place.id === id)!.stage;
+    const climb = (id: StageId) => slopes(stageOf(id)).reduce((sum, rise) => sum + rise, 0);
+    expect(climb("gates")).toBeGreaterThan(150);
+    expect(climb("cellars")).toBeLessThan(-150);
+    for (const id of ["hallway", "library"] as const) expect(slopes(stageOf(id)).every((rise) => rise === 0)).toBe(true);
+    for (const id of ["path", "armory", "stairs", "ramparts", "clockTower"] as const) {
+      expect(Math.max(...slopes(stageOf(id)))).toBeGreaterThan(40);
+      expect(Math.min(...slopes(stageOf(id)))).toBeLessThan(-40);
+    }
+  });
+
+  it.each(CASTLE)("never leaves the hero far from a checkpoint: $id", ({ stage }) => {
+    const places = [...stage.checkpoints, stage.width - 40];
+    for (const [i, x] of places.slice(1).entries()) expect(x - places[i]!).toBeLessThanOrEqual(780);
   });
 
   it.each(CASTLE)("puts every ledge within a jump of the ground or another ledge: $id", ({ stage }: CastleStage) => {
