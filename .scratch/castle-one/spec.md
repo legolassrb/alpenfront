@@ -32,6 +32,7 @@ One polished castle of about 12-18 minutes. The player creates a look, chooses a
 18. As a player, I want to free prisoners and find medals, so that exploring pays off.
 19. As a player, I want results with time, kills, accuracy, prisoners, medals, deaths and a rank, so that I have a reason to replay.
 20. As a player, I want a top-10 table saved in my browser, so that I can beat my own scores.
+20a. As a player, I want one scoreboard shared by everyone who plays, so that we can compete.
 21. As a player, I want chiptune-style music and effects with separate volumes, so that it sounds like the era at a level I like.
 22. As a player, I want Esc or Enter to pause, with Resume, Controls and Exit to Main Menu, so that I can step away.
 23. As a player, I want to see the next castle after winning, so that I look forward to it.
@@ -69,8 +70,8 @@ One polished castle of about 12-18 minutes. The player creates a look, chooses a
 - A bar at the top shows how much of the story is done. The opening and the ten stages count the same, and the commander's lost health fills the last part.
 - An animated story of seven scenes opens a run. Four scenes follow victory, and three follow the end of the last credit, or giving up. Then the results show the score and its parts. Enter goes on to the next scene, and Esc skips the story.
 - Saved runs name their stage, so that adding stages doesn't move them.
-- Online scores and a Cloudflare Worker are left for later. For now the game is only a static site.
-- Scores, looks, keys and options are stored in the browser only.
+- One scoreboard is shared by everyone who plays. A Cloudflare Worker in `scoreboard/` keeps each player's best run. Finished runs wait in the browser until they are sent, so the game also works without a connection.
+- Looks, keys, options and the ten best runs of this browser are stored in the browser only.
 - Pushing to the main branch tests, builds and publishes to GitHub Pages.
 
 ## Testing Decisions
@@ -80,7 +81,7 @@ One polished castle of about 12-18 minutes. The player creates a look, chooses a
 
 ## Out of Scope
 
-Touch controls and iPhone, gamepads, further castles, online scores, permanent upgrades, multiplayer, and looks that change play.
+Touch controls and iPhone, gamepads, further castles, permanent upgrades, multiplayer, and looks that change play.
 
 ## Further Notes
 

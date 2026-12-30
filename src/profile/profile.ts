@@ -39,7 +39,20 @@ const DEFAULT_SOUND_VOLUME = 8;
 
 /** Everything remembered between visits. Missing or damaged entries fall back to defaults. */
 export class Profile {
+  /** Kept here too, so that it stays the same when the browser refuses to save. */
+  private playerId: string | undefined;
+
   constructor(private readonly store: KeyValueStore) {}
+
+  /** A random id that tells this browser's runs from others' on the shared scoreboard. */
+  get player(): string {
+    this.playerId ??= this.read("player", isPlayerId);
+    if (!this.playerId) {
+      this.playerId = newPlayerId();
+      this.write("player", this.playerId);
+    }
+    return this.playerId;
+  }
 
   get look(): Look {
     return this.read("look", isLook) ?? DEFAULT_LOOK;
@@ -105,9 +118,20 @@ export class Profile {
     const { scores } = this;
     if (entry.score <= 0) return false;
     const isHighest = entry.score > (scores[0]?.score ?? 0);
+    this.write("unsent", withoutLowest([...this.unsent, entry]));
     // Sorting keeps the order of equal scores, so the earlier run stays ahead.
     this.write("scores", [...scores, entry].sort((a, b) => b.score - a.score).slice(0, MOST_SCORES));
     return isHighest;
+  }
+
+  /** Finished runs that the shared scoreboard doesn't have yet, oldest first. At first, that is every run listed here. */
+  get unsent(): ScoreEntry[] {
+    return this.read("unsent", isScoreList) ?? this.scores;
+  }
+
+  markSent(entry: ScoreEntry): void {
+    const sent = JSON.stringify(entry);
+    this.write("unsent", this.unsent.filter((other) => JSON.stringify(other) !== sent));
   }
 
   get run(): SavedRun | undefined {
@@ -146,6 +170,21 @@ export class Profile {
   }
 }
 
+/** Keeps the list short during a long time without a connection. */
+function withoutLowest(entries: ScoreEntry[]): ScoreEntry[] {
+  if (entries.length <= MOST_SCORES) return entries;
+  const lowest = entries.reduce((low, entry) => (entry.score < low.score ? entry : low));
+  return entries.filter((entry) => entry !== lowest);
+}
+
+function newPlayerId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function isPlayerId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
+}
+
 function isVolume(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= MAX_VOLUME;
 }
@@ -157,7 +196,7 @@ function isScoreEntry(value: unknown): value is ScoreEntry {
   return Number.isFinite(score) && (score as number) > 0 && typeof name === "string";
 }
 
-function isScoreList(value: unknown): value is ScoreEntry[] {
+export function isScoreList(value: unknown): value is ScoreEntry[] {
   return Array.isArray(value) && value.every(isScoreEntry);
 }
 

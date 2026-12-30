@@ -1,5 +1,6 @@
 import { drawText, textWidth } from "../art/lettering";
-import { ENTER, ESCAPE } from "../profile/controls";
+import type { Scoreboard } from "../online/Scoreboard";
+import { ENTER, ESCAPE, LEFT, RIGHT } from "../profile/controls";
 import { MOST_SCORES, type ScoreEntry } from "../profile/profile";
 import { GUNS } from "../sim/guns";
 import { DIM, drawBox, drawCentered, GOLD, WHITE } from "./panels";
@@ -33,22 +34,37 @@ const TABLE = { width: 284, height: 204, top: 10, rowHeight: 15 };
 /** Where each column starts, or ends for numbers. */
 const COLUMNS = { place: 26, name: 36, gun: 100, story: 212, score: 270 };
 
-/** The best finished runs, from the main menu. */
+/** The best players of all and the best runs in this browser, from the main menu. */
 export class ScoresPanel implements Panel {
+  private showsEveryone: boolean;
+  private state: "asking" | "here" | "unreachable" = "asking";
+
   constructor(
-    private readonly scores: readonly ScoreEntry[],
+    private readonly own: readonly ScoreEntry[],
+    private readonly scoreboard: Scoreboard,
+    redraw: () => void,
     private readonly close: () => void,
-  ) {}
+  ) {
+    this.showsEveryone = scoreboard.isOn;
+    if (!scoreboard.isOn) return;
+    void scoreboard.load().then((worked) => {
+      this.state = worked ? "here" : "unreachable";
+      redraw();
+    });
+  }
 
   onKey(code: number): void {
     if (code === ENTER || code === ESCAPE) this.close();
+    else if ((code === LEFT || code === RIGHT) && this.scoreboard.isOn) this.showsEveryone = !this.showsEveryone;
   }
 
   draw(ctx: CanvasRenderingContext2D, width: number): void {
     const { top, height, rowHeight } = TABLE;
     const left = Math.floor((width - TABLE.width) / 2);
     drawBox(ctx, left, top, TABLE.width, height);
-    drawCentered(ctx, "BEST SCORES", width, top + 9, GOLD, 2);
+    const { isOn } = this.scoreboard;
+    const scores = this.showsEveryone ? this.scoreboard.best : this.own;
+    drawCentered(ctx, !isOn ? "BEST SCORES" : this.showsEveryone ? "< EVERYONE'S BEST >" : "< YOUR BEST >", width, top + 9, GOLD, 2);
     const text = (value: string, x: number, y: number, color: string, scale = 1.5) =>
       drawText(ctx, value, left + x, y, color, scale);
     const endingAt = (value: string, x: number, y: number, color: string, scale = 1.5) =>
@@ -59,7 +75,7 @@ export class ScoresPanel implements Panel {
     endingAt("STORY", COLUMNS.story, top + 26, DIM, 1);
     endingAt("SCORE", COLUMNS.score, top + 26, DIM, 1);
     for (let i = 0; i < MOST_SCORES; i++) {
-      const entry = this.scores[i];
+      const entry = scores[i];
       const y = top + 37 + i * rowHeight;
       const color = i === 0 && entry ? GOLD : entry ? WHITE : DIM;
       endingAt(String(i + 1), COLUMNS.place, y, color);
@@ -69,7 +85,13 @@ export class ScoresPanel implements Panel {
       endingAt(entry.story === undefined ? "-" : `${Math.floor(entry.story * 100 + 1e-6)}%`, COLUMNS.story, y, color);
       endingAt(formatScore(entry.score), COLUMNS.score, y, color);
     }
-    const hint = this.scores.length === 0 ? "FINISH A RUN TO GET ON THE LIST    ENTER: BACK" : "ENTER: BACK";
-    drawCentered(ctx, hint, width, top + height - 12, DIM, 1);
+    drawCentered(ctx, this.hint(scores.length === 0), width, top + height - 12, DIM, 1);
+  }
+
+  private hint(isEmpty: boolean): string {
+    const back = this.scoreboard.isOn ? "ARROWS: SWITCH LIST    ENTER: BACK" : "ENTER: BACK";
+    if (this.showsEveryone && this.state === "asking" && isEmpty) return `LOADING...    ${back}`;
+    if (this.showsEveryone && this.state === "unreachable") return `CAN'T REACH THE LIST    ${back}`;
+    return isEmpty ? `FINISH A RUN TO GET ON THE LIST    ${back}` : back;
   }
 }

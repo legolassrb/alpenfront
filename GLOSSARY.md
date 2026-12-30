@@ -104,6 +104,10 @@ Points for a finished **Stage**, for aim, health, speed and using no **Credit**.
 **High score**:
 The best score of any finished **Run**, won or lost, shown on the landing screen. The ten best are listed under Scores.
 
+**Scoreboard**:
+The list shared by everyone who plays, with the best **Run** of each player.
+_Avoid_: Leaderboard
+
 **Story**:
 The short animated film shown before a **Run** and after it ends, made of several **Scenes**.
 _Avoid_: Comic, cutscene, cinematic

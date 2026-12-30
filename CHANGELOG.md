@@ -11,6 +11,7 @@ What changed for players, newest first. Versions are explained in [CONTRIBUTING.
 - A prisoner to free in each stage before the throne room, listed by name in the results
 - Three credits: when your health runs out, carry on from the checkpoint with full health and every upgrade
 - A rank from C to S for taking the castle
+- A scoreboard shared by everyone who plays. Scores lists the best players of all next to your own best runs, and the results tell your place. Runs finished without a connection are sent later, and scores you already have join in
 
 ### Changed
 

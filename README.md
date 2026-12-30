@@ -19,7 +19,7 @@ An 80s-style run-and-gun for the PC browser. Fight through the Bavarian Alps, fr
 
 Break crates with a star for medals, and walk up to prisoners to free them.
 
-All keys except Enter and Esc can be changed under Controls. Your hero, settings and current run are saved in the browser.
+All keys except Enter and Esc can be changed under Controls. Your hero, settings and current run are saved in the browser. Finished runs go to a scoreboard shared by everyone, under your hero's name.
 
 ## Work on it
 

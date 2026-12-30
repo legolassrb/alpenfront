@@ -4,6 +4,7 @@ import { centerTitleScenery, createTitleScenery, TITLE_SKY_ABOVE, type TitleScen
 import { Weather } from "../art/Weather";
 import { Jukebox } from "../audio/Jukebox";
 import { MAX_SCREEN_WIDTH, snapToCanvas, viewWidth } from "../config";
+import { scoreboard } from "../online/current";
 import { profile } from "../profile/current";
 import type { DemoPlace } from "../sim/demo";
 import { openOptions } from "../ui/options";
@@ -54,12 +55,19 @@ export class TitleScene extends Phaser.Scene {
     this.panels = new PanelStack(this);
     this.panels.open(this.mainMenu());
     Jukebox.of(this).playMusic("menu");
+    void scoreboard.send();
+    void scoreboard.load().then(() => this.redrawIfShown());
     if (!this.hasPlayedIntro) this.cameras.main.fadeIn(700);
 
     this.input.keyboard!.on("keydown", (event: KeyboardEvent) => this.onKey(event.keyCode));
     const redraw = () => this.panels.redraw();
     this.scale.on("resize", redraw);
     this.events.once("shutdown", () => this.scale.off("resize", redraw));
+  }
+
+  /** The scoreboard may answer after the player has gone on to another screen. */
+  private redrawIfShown(): void {
+    if (this.scene.isActive()) this.panels.redraw();
   }
 
   override update(time: number, delta: number): void {
@@ -139,7 +147,7 @@ export class TitleScene extends Phaser.Scene {
     const { run } = profile;
     const items: MenuItem[] = [
       { label: () => "NEW RUN", select: () => (run ? this.panels.open(this.replaceMenu()) : this.newRun()) },
-      { label: () => "SCORES", select: () => this.panels.open(new ScoresPanel(profile.scores, () => this.panels.close())) },
+      { label: () => "SCORES", select: () => this.panels.open(new ScoresPanel(profile.scores, scoreboard, () => this.redrawIfShown(), () => this.panels.close())) },
       { label: () => "CONTROLS", select: () => this.panels.open(new ControlsPanel(() => this.panels.close())) },
       { label: () => "OPTIONS", select: () => openOptions(this, this.panels) },
     ];
@@ -156,7 +164,8 @@ export class TitleScene extends Phaser.Scene {
         ctx.translate((arrived - 1) * (MENU.left + MENU.boxWidth), 0);
         menu.draw(ctx, width);
         ctx.restore();
-        const [best] = profile.scores;
+        // Whichever is higher: the best of everyone, or a run of this browser that isn't there yet.
+        const [best] = [...scoreboard.best.slice(0, 1), ...profile.scores.slice(0, 1)].sort((a, b) => b.score - a.score);
         ctx.globalAlpha = Math.min(1, arrived);
         const parts = [["HIGH SCORE ", GOLD], [formatScore(best?.score ?? 0), WHITE], [best ? ` ${best.name}` : "", GOLD]] as const;
         let x = (width - textWidth(parts.map(([text]) => text).join(""), 2)) / 2;
