@@ -1,4 +1,4 @@
-# 18: Stage 4: stairs
+# 18: Stage 7: stairs
 
 **What to build:** The hero climbs the tower, with the camera following upward.
 

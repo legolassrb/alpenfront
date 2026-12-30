@@ -9,6 +9,6 @@
 - [x] Guidelines for branches, versions, releases and undoing a release
 - [x] The landing screen shows the version
 - [x] Branches and pull requests are tested on GitHub
-- [ ] Pages is turned on, and `main` is pushed
-- [ ] `v0.3.0` is tagged and released
+- [x] Pages is turned on, and `main` is pushed
+- [x] `v0.3.0` is tagged and released
 - [ ] The published game has been played in Chrome, Safari and Firefox

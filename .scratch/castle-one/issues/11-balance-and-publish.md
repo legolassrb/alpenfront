@@ -6,6 +6,7 @@
 
 **Status:** ready-for-human
 
-- [ ] A successful run takes about 7-10 minutes
-- [ ] The user has approved creating the public repository
-- [ ] The published link works in Chrome, Safari and Firefox
+- [ ] A successful run takes about 12-18 minutes
+- [x] The user has approved creating the public repository
+
+Checking the published game in each browser is part of 23.

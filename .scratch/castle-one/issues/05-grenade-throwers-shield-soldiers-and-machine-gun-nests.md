@@ -4,11 +4,9 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Grenade throwers force the hero to move
-- [ ] Shields stop bullets from the front but not grenades
+- [x] Shields stop bullets from the front but not bombs
 - [x] Nests fire bursts with safe gaps
 - [x] Every attack has a visible warning
-
-Shields stop bullets from the front. Grenades getting past them waits for the hero's grenades (02).

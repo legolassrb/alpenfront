@@ -4,10 +4,8 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Machine-gun nests guard the doors
-- [ ] Grenades break the doors open
+- [x] Bombs and gunfire break the doors open
 - [x] The scenery is distinct from the courtyard
-
-Until the hero has grenades (02), gunfire breaks the gates down.
