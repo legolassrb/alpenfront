@@ -93,7 +93,7 @@ export class StageScene extends Phaser.Scene {
   private shake = 0;
   private weather!: Weather;
   private panels!: PanelStack;
-  /** The question asked after the last life, while it is open. */
+  /** The question asked when the hero falls, while it is open. */
   private creditPanel: CreditPanel | undefined;
   private hud!: ScreenLayer;
   private hudContents = "";
@@ -378,12 +378,12 @@ export class StageScene extends Phaser.Scene {
   }
 
   private drawHud(): void {
-    const { score, lives, status, commander, hero, stats, bombs, tally } = this.world;
+    const { score, credits, status, commander, hero, stats, bombs, tally } = this.world;
     const width = viewWidth(this);
     const showsTitle = status === "playing" && this.playTime < TITLE_CARD_SECONDS * 1000;
     const bossHealth = commander && commander.state !== "waiting" ? Math.max(0, commander.health) : undefined;
     const percent = Math.floor(this.story * 100 + 1e-6);
-    const contents = [width, percent, score, lives, status, showsTitle, bossHealth, hero.health, bombs, tally.medals].join("|");
+    const contents = [width, percent, score, credits, status, showsTitle, bossHealth, hero.health, bombs, tally.medals].join("|");
     if (contents === this.hudContents) return;
     this.hudContents = contents;
 
@@ -392,8 +392,8 @@ export class StageScene extends Phaser.Scene {
       drawHealth(ctx, 9.5, 22, hero.health, stats.maxHealth);
       drawText(ctx, formatScore(score), 8, 35, WHITE, 2);
       drawStory(ctx, width, percent, CASTLE.length);
-      const livesText = `LIVES ${lives}`;
-      drawText(ctx, livesText, width - textWidth(livesText, 2) - 8, 8, GOLD, 2);
+      const creditsText = `CREDITS ${credits}`;
+      drawText(ctx, creditsText, width - textWidth(creditsText, 2) - 8, 8, GOLD, 2);
       if (stats.bombs > 0) {
         const bombsText = `BOMBS ${bombs}`;
         drawText(ctx, bombsText, width - textWidth(bombsText, 2) - 8, 21, WHITE, 2);

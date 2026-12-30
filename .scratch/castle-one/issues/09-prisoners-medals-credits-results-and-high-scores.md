@@ -4,7 +4,7 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] Prisoners and hidden medals can be collected
 - [x] 3 credits are offered after the last life is lost

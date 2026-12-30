@@ -1,7 +1,7 @@
 import { STEP_SECONDS } from "../config";
 import { createSoldiers } from "./soldiers";
 import { GROUND_Y, type SoldierKind, type Stage } from "./stage";
-import { createWorld, STARTING_LIVES, stepWorld, type Input, type World } from "./world";
+import { createWorld, STARTING_CREDITS, stepWorld, useCredit, type Input, type World } from "./world";
 import type { Loadout } from "./upgrades";
 
 const STAGE: Stage = {
@@ -54,9 +54,12 @@ export class Demo {
       this.untilThought = THINK_SECONDS;
       this.keys = { ...NO_KEYS, ...this.think() };
     }
-    world.lives = STARTING_LIVES;
     world.progress = { ...world.progress, checkpoint: this.place().home };
     stepWorld(world, this.keys, STEP_SECONDS);
+    if (world.status === "offeringCredit") {
+      useCredit(world);
+      world.credits = STARTING_CREDITS;
+    }
   }
 
   private sendEnemy(): void {

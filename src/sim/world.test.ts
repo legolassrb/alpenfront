@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { STEP_SECONDS } from "../config";
 import { GROUND_Y, type Stage } from "./stage";
-import { createWorld, declineCredit, stepWorld, type Input, type World } from "./world";
+import { createWorld, declineCredit, stepWorld, useCredit, type Input, type World } from "./world";
 
 const idle: Input = { left: false, right: false, up: false, down: false, jump: false, shoot: false, bomb: false };
 const rifleman = (x: number) => ({ x });
@@ -92,7 +92,6 @@ describe("combat", () => {
     const standing = createWorld(stageWith({ soldiers: [rifleman(200)] }));
     play(standing, 2);
     expect(standing.hero.health).toBeLessThan(100);
-    expect(standing.lives).toBe(3);
 
     const crouching = createWorld(stageWith({ soldiers: [rifleman(200)] }));
     play(crouching, 6, { down: true });
@@ -100,23 +99,31 @@ describe("combat", () => {
   });
 });
 
-describe("lives", () => {
-  it("returns the hero to the latest checkpoint, safe for a moment", () => {
+describe("the one life", () => {
+  it("ends when the health runs out, and only a credit brings the hero back", () => {
     const world = createWorld(stageWith({ checkpoints: [100, 300], soldiers: [rifleman(620)] }));
     play(world, 3, { right: true });
     world.hero.health = 1;
-    play(world, 5, {}, () => {
-      if (world.lives === 2 && !world.hero.dead) world.soldiers = [];
-    });
-    expect(world.hero.health).toBe(100);
-    expect(world.lives).toBe(2);
-    expect(world.hero.x).toBe(300);
+    play(world, 5);
+    expect(world).toMatchObject({ status: "offeringCredit", hero: { dead: true, health: 0 } });
+    useCredit(world);
+    expect(world).toMatchObject({ status: "playing", credits: 2, hero: { x: 300, dead: false, health: 100 } });
+    expect(world.hero.safeTimer).toBeGreaterThan(0);
   });
 
-  it("ends the game when the last life is lost and no credit is used", () => {
+  it("gets 50 health back at each checkpoint, up to the most there is", () => {
+    for (const [before, after] of [[20, 70], [80, 100]] as const) {
+      const world = createWorld(stageWith({ checkpoints: [100, 150] }));
+      world.hero.health = before;
+      play(world, 1, { right: true });
+      expect(world.hero.health).toBe(after);
+    }
+  });
+
+  it("ends the game when no credit is used", () => {
     const world = createWorld(stageWith({ soldiers: [rifleman(200)] }));
     play(world, 90);
-    expect(world).toMatchObject({ lives: 0, credits: 3, status: "offeringCredit" });
+    expect(world).toMatchObject({ credits: 3, status: "offeringCredit" });
     declineCredit(world);
     expect(world.status).toBe("gameOver");
   });
@@ -129,18 +136,18 @@ describe("lives", () => {
 });
 
 describe("saved progress", () => {
-  it("records lives and score when the hero reaches a checkpoint", () => {
+  it("records the score when the hero reaches a checkpoint", () => {
     const world = createWorld(stageWith({ checkpoints: [100, 300], soldiers: [rifleman(200)] }));
     play(world, 0.7, { shoot: true });
-    expect(world.progress).toEqual({ checkpoint: 100, lives: 3, score: 0 });
+    expect(world.progress).toEqual({ checkpoint: 100, score: 0 });
     play(world, 2, { right: true });
-    expect(world.progress).toMatchObject({ checkpoint: 300, lives: 3, score: 100 });
+    expect(world.progress).toMatchObject({ checkpoint: 300, score: 100 });
   });
 
   it("continues from the checkpoint, facing only the enemies past it", () => {
     const stage = stageWith({ checkpoints: [100, 300], soldiers: [rifleman(200), rifleman(700)] });
-    const world = createWorld(stage, { checkpoint: 300, lives: 2, score: 500 });
-    expect(world).toMatchObject({ lives: 2, score: 500, hero: { x: 300 } });
+    const world = createWorld(stage, { checkpoint: 300, score: 500 });
+    expect(world).toMatchObject({ score: 500, hero: { x: 300 } });
     expect(world.soldiers.map((r) => r.x)).toEqual([700]);
   });
 });

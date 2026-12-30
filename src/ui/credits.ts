@@ -6,7 +6,7 @@ const COUNTDOWN_SECONDS = 10;
 /** Keys are ignored for a moment, because the player may still be pressing them from the fight. */
 const WAIT_SECONDS = 0.5;
 
-/** Counts down after the last life, as arcades do, while the player decides whether to use a credit. */
+/** Counts down when the hero falls, as arcades do, while the player decides whether to use a credit. */
 export class CreditPanel implements Panel {
   private seconds = 0;
 
@@ -35,7 +35,7 @@ export class CreditPanel implements Panel {
     drawCentered(ctx, "USE A CREDIT?", width, 70, GOLD, 3);
     drawCentered(ctx, String(this.left), width, 93, WHITE, 5);
     drawCentered(ctx, `CREDITS LEFT: ${this.credits}`, width, 126, WHITE, 1.5);
-    drawCentered(ctx, "ENTER: CARRY ON WITH 3 LIVES    ESC: GIVE UP", width, 142, DIM, 1);
+    drawCentered(ctx, "ENTER: CARRY ON WITH FULL HEALTH    ESC: GIVE UP", width, 142, DIM, 1);
   }
 
   private get left(): number {

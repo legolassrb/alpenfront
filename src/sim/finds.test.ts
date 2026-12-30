@@ -130,31 +130,30 @@ describe("prisoners", () => {
 });
 
 describe("credits", () => {
-  function loseLastLife(world: World): void {
-    world.lives = 1;
+  function fall(world: World): void {
     hurtHero(world, 0, 0, 5000);
     play(world, 1.5);
   }
 
-  it("carry on from the checkpoint with full lives and the same score, three times", () => {
+  it("carry on from the checkpoint with full health and the same score, three times", () => {
     const world = createWorld(stageWith({ checkpoints: [100, 300] }), undefined, withBombs);
     play(world, 2, { right: true });
     world.score = 900;
     for (const left of [2, 1, 0]) {
-      loseLastLife(world);
+      fall(world);
       expect(world.status).toBe("offeringCredit");
       useCredit(world);
-      expect(world).toMatchObject({ status: "playing", lives: 3, credits: left, score: 900, bombs: 5, hero: { x: 300, health: 100 } });
-      expect(world.progress).toMatchObject({ checkpoint: 300, lives: 3, credits: left });
+      expect(world).toMatchObject({ status: "playing", credits: left, score: 900, bombs: 5, hero: { x: 300, health: 100 } });
+      expect(world.progress).toMatchObject({ checkpoint: 300, credits: left });
       play(world, 2.5);
     }
-    loseLastLife(world);
+    fall(world);
     expect(world.status).toBe("gameOver");
   });
 
   it("can be declined, and wait for the answer", () => {
     const world = createWorld(stageWith());
-    loseLastLife(world);
+    fall(world);
     play(world, 5, { right: true });
     expect(world).toMatchObject({ status: "offeringCredit", credits: 3 });
     declineCredit(world);
@@ -164,7 +163,7 @@ describe("credits", () => {
 
   it("carry over to the next stage", () => {
     const world = createWorld(stageWith());
-    loseLastLife(world);
+    fall(world);
     useCredit(world);
     expect(createWorld(stageWith(), progressInto(stageWith(), world)).credits).toBe(2);
   });

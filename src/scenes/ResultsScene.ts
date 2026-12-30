@@ -27,7 +27,7 @@ export interface RunResult {
   rank?: Rank;
 }
 
-const BOX = { width: 284, height: 121, top: 66, rowHeight: 11.5 };
+const BOX = { width: 284, height: 121, top: 66, rowHeight: 13 };
 
 /** What a finished run was worth, and why. */
 export class ResultsScene extends Phaser.Scene {
@@ -80,11 +80,10 @@ export class ResultsScene extends Phaser.Scene {
       ["ENEMIES BEATEN", `${tally.kills}/${tally.enemies}`, score - bonusOf(tally) - forMedals - forPrisoners],
       ["SHOTS PER ENEMY", shotsPerKill, tally.aimBonus],
       ["HEALTH LOST", String(Math.round(tally.damageTaken)), tally.healthBonus],
-      ["LIVES LOST", String(tally.livesLost), tally.livesBonus],
+      ["CREDITS USED", String(creditsUsed), tally.livesBonus],
       ["TIME", `${minutes}:${seconds}`, tally.speedBonus],
       ["MEDALS", `${tally.medals}/${tally.medalsHidden}`, forMedals],
       ["PRISONERS", `${freed.length}/${tally.prisoners}`, forPrisoners],
-      ["CREDITS USED", String(creditsUsed), undefined],
     ];
     const right = (text: string, x: number, y: number, color: string) =>
       drawText(ctx, text, x - textWidth(text, 1.5), y, color, 1.5);
